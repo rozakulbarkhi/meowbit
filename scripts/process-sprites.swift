@@ -47,6 +47,23 @@ func process(_ source: URL, destination: URL, frameCount: Int) throws -> (Int, [
     fail("invalid dimensions or frame count for \(source.lastPathComponent)")
   }
   let pixelCount = width * height
+  var removedHaloPixels = 0
+  if source.lastPathComponent == "run.png" {
+    for pixel in 0..<pixelCount {
+      let offset = pixel * 4
+      let alpha = Int(pixels[offset + 3])
+      let divisor = max(alpha, 1)
+      let red = min(255, Int(pixels[offset]) * 255 / divisor)
+      let green = min(255, Int(pixels[offset + 1]) * 255 / divisor)
+      let blue = min(255, Int(pixels[offset + 2]) * 255 / divisor)
+      let redFringe = red > 140 && green < 105 && blue < 120 && red > green * 3 / 2 && red > blue * 7 / 5
+      let yellowFringe = red > 180 && green > 140 && blue < 100 && green > blue * 3 / 2
+      if alpha > 16 && (redFringe || yellowFringe) {
+        pixels[offset] = 0; pixels[offset + 1] = 0; pixels[offset + 2] = 0; pixels[offset + 3] = 0
+        removedHaloPixels += 1
+      }
+    }
+  }
   var visited = [UInt8](repeating: 0, count: pixelCount)
   var queue = [Int](repeating: 0, count: pixelCount)
   var head = 0, tail = 0
@@ -112,7 +129,7 @@ func process(_ source: URL, destination: URL, frameCount: Int) throws -> (Int, [
     }
     summaries.append("frame \(frame + 1): \(visible) visible pixels, transparent edges")
   }
-  return (tail, summaries)
+  return (tail + removedHaloPixels, summaries)
 }
 
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)

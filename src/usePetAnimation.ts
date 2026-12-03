@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Motion } from './animations';
-import { getMotionDuration, getRandomIdleMotion, getRandomPlayableMotion, shouldPlayRandomIdle } from './animationLogic';
+import { getMotionTransition, getRandomIdleMotion, getRandomPlayableMotion, shouldPlayRandomIdle } from './animationLogic';
 
 type UsePetAnimationOptions = {
   behavior: number;
@@ -46,9 +46,9 @@ export default function usePetAnimation({ behavior, sleepAfter, speed, paused }:
 
   useEffect(() => {
     if (paused) return;
-    const duration = getMotionDuration(motion, speed);
-    if (duration === null) return;
-    const timer = window.setTimeout(() => setMotion('idle'), duration);
+    const transition = getMotionTransition(motion, speed);
+    if (transition === null) return;
+    const timer = window.setTimeout(() => setMotion(transition.nextMotion), transition.durationMs);
     return () => clearTimeout(timer);
   }, [motion, paused, speed]);
 

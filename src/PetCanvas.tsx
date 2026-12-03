@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { animations, MOTIONS, type Motion } from './animations';
-import { getActiveMotion, getAnimationFrameIndex, renderPoseFrame } from './animationLogic';
+import { getActiveMotion, getAnimationFrameIndex, getNormalizedFramePlacement, renderPoseFrame } from './animationLogic';
 export type { Motion } from './animations';
 
 type PetCanvasProps = {
@@ -52,14 +52,12 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
     if (minX <= maxX) {
       const frameWidth = maxX - minX + 1;
       const frameHeight = maxY - minY + 1;
-      // Normalize each pose by height. A stretched running frame can be wide,
-      // so give the sprite a wider box instead of shrinking it to fit a square.
-      const scale = SPRITE_HEIGHT / frameHeight;
+      // Keep pose scale consistent and align the feet to the shared baseline.
+      const placement = getNormalizedFramePlacement(frameWidth, frameHeight, SPRITE_WIDTH, SPRITE_HEIGHT);
       const frameContext = canvas.getContext('2d');
       if (frameContext) {
         frameContext.drawImage(strip, minX, minY, frameWidth, frameHeight,
-          (SPRITE_WIDTH - frameWidth * scale) / 2, (SPRITE_HEIGHT - frameHeight * scale) / 2,
-          frameWidth * scale, frameHeight * scale);
+          placement.x, placement.y, placement.width, placement.height);
       }
     }
     return canvas;
@@ -151,7 +149,6 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
   const canvasStyle = {
     '--pet-display-width': `${DISPLAY_SIZE * 2.8 * size}px`,
     '--pet-display-height': `${DISPLAY_SIZE * size}px`,
-    '--motion-scale': motion === 'walk' || motion === 'run' ? 1.5 : 1,
   } as CSSProperties;
   return <canvas ref={canvasRef} className="pet-canvas" width={SPRITE_WIDTH} height={SPRITE_HEIGHT} style={canvasStyle} />;
 }

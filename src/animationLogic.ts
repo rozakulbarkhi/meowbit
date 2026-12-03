@@ -9,6 +9,14 @@ export function getMotionDuration(motion: Motion, speed: number): number | null 
   return animations[motion].frames / (animations[motion].fps * speed) * 1000;
 }
 
+export function getMotionTransition(
+  motion: Motion,
+  speed: number,
+): { durationMs: number; nextMotion: Motion } | null {
+  const durationMs = getMotionDuration(motion, speed);
+  return durationMs === null ? null : { durationMs, nextMotion: 'idle' };
+}
+
 export function shouldPlayRandomIdle(behavior: number, random: number): boolean {
   return random < 0.025 * behavior / 3;
 }
@@ -28,6 +36,18 @@ export function getActiveMotion(motion: Motion, frames: Partial<Record<Motion, r
 export function getAnimationFrameIndex(elapsedMs: number, motion: Motion, speed: number, frameCount: number): number {
   const frame = Math.floor((elapsedMs / 1000) * animations[motion].fps * speed);
   return animations[motion].loops ? frame % frameCount : Math.min(frame, frameCount - 1);
+}
+
+export function getNormalizedFramePlacement(
+  contentWidth: number,
+  contentHeight: number,
+  canvasWidth = 672,
+  canvasHeight = 240,
+): { x: number; y: number; width: number; height: number } {
+  const scale = canvasHeight / contentHeight;
+  const width = contentWidth * scale;
+  const height = contentHeight * scale;
+  return { x: (canvasWidth - width) / 2, y: canvasHeight - height, width, height };
 }
 
 export function renderPoseFrame(

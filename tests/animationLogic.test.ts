@@ -5,6 +5,8 @@ import {
   getActiveMotion,
   getAnimationFrameIndex,
   getMotionDuration,
+  getMotionTransition,
+  getNormalizedFramePlacement,
   getRandomIdleMotion,
   getRandomPlayableMotion,
   renderPoseFrame,
@@ -24,6 +26,33 @@ test('finite motions return to idle after their configured duration', () => {
   assert.equal(getMotionDuration('stretch', 2), 8 / (7 * 2) * 1000);
   assert.equal(getMotionDuration('walk', 1.4), 2600);
   assert.equal(getMotionDuration('run', 0.7), 2600);
+});
+
+test('run loops cleanly and its timed transition returns to idle', () => {
+  const availableFrames = { idle: Array(6), run: Array(8) };
+  let currentMotion = getActiveMotion('idle', availableFrames);
+  assert.equal(currentMotion, 'idle');
+  currentMotion = getActiveMotion('run', availableFrames);
+  assert.equal(currentMotion, 'run');
+  assert.equal(getAnimationFrameIndex(0, 'run', 1, 8), 0);
+  assert.equal(getAnimationFrameIndex(8 / 13 * 1000, 'run', 1, 8), 0);
+  assert.equal(getAnimationFrameIndex(2600, 'run', 1, 8), 1);
+  const transition = getMotionTransition(currentMotion, 1);
+  assert.deepEqual(transition, { durationMs: 2600, nextMotion: 'idle' });
+  currentMotion = transition!.nextMotion;
+  assert.equal(getActiveMotion(currentMotion, availableFrames), 'idle');
+});
+
+test('frame normalization keeps the same character height and aligns feet across poses', () => {
+  const compactPose = getNormalizedFramePlacement(100, 100);
+  const stretchedPose = getNormalizedFramePlacement(200, 100);
+
+  assert.equal(compactPose.height, 240);
+  assert.equal(stretchedPose.height, 240);
+  assert.equal(compactPose.y + compactPose.height, 240);
+  assert.equal(stretchedPose.y + stretchedPose.height, 240);
+  assert.equal(compactPose.x, 216);
+  assert.equal(stretchedPose.x, 96);
 });
 
 test('idle and sustained sleep or sit motions do not schedule a return transition', () => {

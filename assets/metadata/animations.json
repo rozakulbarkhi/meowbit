@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "status": "processed_assets_verified",
   "notes": [
-    "Original generated strips remain unchanged in assets/animations; processed RGBA copies are in public/assets/animations and are the files loaded by the app.",
-    "Connected bright neutral background pixels are removed by scripts/process-sprites.swift while preserving enclosed light fur and existing alpha.",
+    "Authored strips are in assets/animations; run.png was regenerated for Phase 9 and exported at 4344 x 1448. Processed RGBA copies are in public/assets/animations and are loaded by the app.",
+    "Connected bright neutral background pixels are removed by scripts/process-sprites.swift; red and yellow fringe pixels are also cleared from run.png while preserving enclosed light fur and existing alpha.",
     "The processing command validates visible content and transparent horizontal edges in every configured frame.",
     "Frame counts remain the authored estimates in this metadata; the source strips have mixed exact and half-pixel frame widths."
   ],
@@ -52,12 +52,12 @@
       "file": "animations/run.png",
       "frame_count": 8,
       "source_dimensions": [
-        2172,
-        724
+        4344,
+        1448
       ],
-      "source_mode": "RGB",
-      "has_alpha_channel": false,
-      "alpha_channel_non_opaque": false,
+      "source_mode": "RGBA",
+      "has_alpha_channel": true,
+      "alpha_channel_non_opaque": true,
       "processed_mode": "RGBA",
       "processed_alpha_non_opaque": true,
       "background_transparency_verified": true,
