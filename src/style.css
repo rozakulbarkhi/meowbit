@@ -1,0 +1,40 @@
+:root { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #3c302c; font-synthesis: none; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+body { user-select: none; }
+.app { position: relative; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+.pet-stage { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; touch-action: none; }
+.pet-canvas { object-fit: contain; image-rendering: auto; filter: drop-shadow(0 5px 4px rgba(78, 50, 34, .12)); pointer-events: none; }
+.tiny-control { position: absolute; z-index: 2; width: 26px; height: 26px; border: 1px solid rgba(117, 88, 67, .12); border-radius: 50%; color: #746255; background: rgba(255, 250, 243, .92); box-shadow: 0 2px 7px #4b342217; opacity: 0; transition: opacity .18s, transform .18s; cursor: pointer; }
+.pet-stage:hover .tiny-control { opacity: 1; }
+.tiny-control:hover { transform: scale(1.08); }
+.settings-toggle { top: 19px; right: 23px; font-size: 14px; }
+.flip-toggle { top: 19px; left: 23px; font-size: 16px; }
+.hint { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 9px; letter-spacing: .03em; color: #806c5b; opacity: 0; white-space: nowrap; transition: opacity .2s; pointer-events: none; }
+.app:hover .hint { opacity: .58; }
+.settings-panel { position: absolute; z-index: 4; inset: 0; padding: 24px 25px 15px; background: #fbf6ee; color: #3f342d; border: 1px solid rgba(119, 83, 57, .1); border-radius: 22px; box-shadow: 0 12px 38px rgba(48, 30, 18, .17); animation: panel-in .2s ease-out; }
+@keyframes panel-in { from { opacity: .75; transform: translateY(5px) scale(.985); } to { opacity: 1; transform: none; } }
+.settings-panel header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 19px; }
+.eyebrow { color: #a68c78; font-size: 8px; font-weight: 700; letter-spacing: .16em; }
+.settings-panel h1 { margin: 5px 0 0; font: 600 20px Georgia, serif; letter-spacing: -.025em; }
+.close { border: 0; background: transparent; color: #8d7a6a; font-size: 22px; line-height: 1; cursor: pointer; }
+.setting { display: block; margin: 0 0 14px; }
+.setting > span, .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 500; }
+.setting b { color: #9f7256; font-size: 10px; font-weight: 600; }
+input[type=range] { display: block; width: 100%; height: 15px; margin: 5px 0 0; accent-color: #b8815f; cursor: pointer; }
+.toggle-row { height: 31px; border-top: 1px solid #eadfd3; }
+.switch { width: 31px; height: 18px; padding: 2px; border: 0; border-radius: 12px; background: #d9cec3; cursor: pointer; transition: background .2s; }
+.switch i { display: block; width: 14px; height: 14px; border-radius: 50%; background: #fffaf4; box-shadow: 0 1px 3px #46302030; transition: transform .2s; }
+.switch.on { background: #b8815f; }
+.switch.on i { transform: translateX(13px); }
+.settings-panel footer { display: flex; gap: 7px; align-items: center; margin-top: 12px; color: #a28b78; font-size: 9px; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: #9eb08d; box-shadow: 0 0 0 3px #9eb08d22; }
+.dismiss { position: fixed; inset: 0; z-index: 5; }
+.context-menu { position: absolute; z-index: 6; width: 178px; padding: 8px; border: 1px solid rgba(128, 91, 62, .13); border-radius: 13px; background: rgba(255, 251, 245, .97); box-shadow: 0 9px 30px rgba(55, 39, 25, .19); backdrop-filter: blur(16px); animation: panel-in .12s ease-out; }
+.menu-heading { padding: 5px 8px 7px; color: #b29a86; font-size: 8px; font-weight: 700; letter-spacing: .14em; }
+.context-menu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 8px; border: 0; border-radius: 7px; text-align: left; color: #514239; background: transparent; font: 500 11px -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; }
+.context-menu button:hover { background: #f2e8dc; }
+.context-menu button > span { width: 13px; color: #aa7757; text-align: center; font-size: 14px; }
+.context-menu small { margin-left: auto; color: #a28b78; font-size: 9px; }
+.menu-rule { height: 1px; margin: 4px 5px; background: #eee3d8; }
+.context-menu button.quit { color: #8e5b4b; }

@@ -1,0 +1,150 @@
+{
+  "name": "Cat Desktop Pet - Pixel Art Asset Pack",
+  "version": "0.1.0",
+  "status": "draft_assets",
+  "notes": [
+    "These are the original generated sprite strips, organized without destructive edits.",
+    "Most source images have a checkerboard/white preview background baked into RGB pixels; they are NOT verified transparent PNGs.",
+    "The walking strip has an alpha channel, but should still be inspected for edge artifacts before production use.",
+    "Frame counts are estimated from the generated strips; cell boundaries and frame alignment have not been validated.",
+    "Do not treat these as final game-ready atlases until backgrounds are removed, frames are sliced, and dimensions/pivots are normalized."
+  ],
+  "animations": [
+    {
+      "name": "idle_blink",
+      "file": "animations/idle_blink.png",
+      "frame_count": 6,
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "source_mode": "RGB",
+      "has_alpha_channel": false,
+      "alpha_channel_non_opaque": false,
+      "background_transparency_verified": false,
+      "description": "Idle with blink frames included",
+      "recommended_initial_fps": 8,
+      "loop": true,
+      "status": "draft_strip_not_sliced"
+    },
+    {
+      "name": "walk",
+      "file": "animations/walk.png",
+      "frame_count": 8,
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "source_mode": "RGBA",
+      "has_alpha_channel": true,
+      "alpha_channel_non_opaque": true,
+      "background_transparency_verified": false,
+      "description": "Walking cycle",
+      "recommended_initial_fps": 10,
+      "loop": true,
+      "status": "draft_strip_not_sliced"
+    },
+    {
+      "name": "run",
+      "file": "animations/run.png",
+      "frame_count": 8,
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "source_mode": "RGB",
+      "has_alpha_channel": false,
+      "alpha_channel_non_opaque": false,
+      "background_transparency_verified": false,
+      "description": "Running cycle",
+      "recommended_initial_fps": 10,
+      "loop": true,
+      "status": "draft_strip_not_sliced"
+    },
+    {
+      "name": "sit",
+      "file": "animations/sit.png",
+      "frame_count": 8,
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "source_mode": "RGB",
+      "has_alpha_channel": false,
+      "alpha_channel_non_opaque": false,
+      "background_transparency_verified": false,
+      "description": "Standing-to-sitting sequence",
+      "recommended_initial_fps": 8,
+      "loop": false,
+      "status": "draft_strip_not_sliced"
+    },
+    {
+      "name": "sleep",
+      "file": "animations/sleep.png",
+      "frame_count": 8,
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "source_mode": "RGB",
+      "has_alpha_channel": false,
+      "alpha_channel_non_opaque": false,
+      "background_transparency_verified": false,
+      "description": "Settling into sleep / sleeping poses",
+      "recommended_initial_fps": 8,
+      "loop": true,
+      "status": "draft_strip_not_sliced"
+    },
+    {
+      "name": "jump",
+      "file": "animations/jump.png",
+      "frame_count": 8,
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "source_mode": "RGB",
+      "has_alpha_channel": false,
+      "alpha_channel_non_opaque": false,
+      "background_transparency_verified": false,
+      "description": "Jump cycle",
+      "recommended_initial_fps": 10,
+      "loop": false,
+      "status": "draft_strip_not_sliced"
+    },
+    {
+      "name": "play_paws",
+      "file": "animations/play_paws.png",
+      "frame_count": 8,
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "source_mode": "RGB",
+      "has_alpha_channel": false,
+      "alpha_channel_non_opaque": false,
+      "background_transparency_verified": false,
+      "description": "Playing with paws",
+      "recommended_initial_fps": 10,
+      "loop": false,
+      "status": "draft_strip_not_sliced"
+    },
+    {
+      "name": "stretch",
+      "file": "animations/stretch.png",
+      "frame_count": 8,
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "source_mode": "RGB",
+      "has_alpha_channel": false,
+      "alpha_channel_non_opaque": false,
+      "background_transparency_verified": false,
+      "description": "Stretching sequence",
+      "recommended_initial_fps": 10,
+      "loop": false,
+      "status": "draft_strip_not_sliced"
+    }
+  ]
+}

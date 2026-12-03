@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Mewbit",
+  "version": "0.1.0",
+  "identifier": "com.mewbit.desktop-pet",
+  "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://127.0.0.1:5173", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
+  "app": {
+    "windows": [{ "label": "main", "title": "Mewbit", "width": 280, "height": 290, "x": 1100, "y": 700, "decorations": false, "transparent": true, "alwaysOnTop": true, "skipTaskbar": true, "resizable": false, "shadow": false, "visible": true }],
+    "security": { "csp": null }
+  },
+  "bundle": { "active": true, "targets": ["app", "dmg"], "icon": [] }
+}
