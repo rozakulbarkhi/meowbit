@@ -18,5 +18,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Meowbit");
+        .unwrap_or_else(|error| eprintln!("[Meowbit:native-startup] {error}"));
 }

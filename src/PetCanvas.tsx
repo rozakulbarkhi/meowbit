@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { animations, MOTIONS, type Motion } from './animations';
 import { getActiveMotion, getAnimationFrameIndex, getCanvasBackingSize, getNormalizedFramePlacement, renderPoseFrame } from './animationLogic';
+import { reportError } from './errorReporting';
 export type { Motion } from './animations';
 
 type PetCanvasProps = {
@@ -121,11 +122,19 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
         image.src = `/assets/animations/${name === 'idle' ? 'idle_blink' : name}.png`;
         await new Promise<void>((resolve) => {
           image.onload = () => resolve();
-          image.onerror = () => resolve();
+          image.onerror = () => {
+            reportError('sprite-load', new Error('Image failed to load'), { motion: name, src: image.src });
+            resolve();
+          };
         });
         if (!live || !image.naturalWidth) continue;
-        const prepared = prepareFrames(image, animations[name].frames);
-        if (live) sprites.current[name] = prepared;
+        try {
+          const prepared = prepareFrames(image, animations[name].frames);
+          if (prepared.length !== animations[name].frames) throw new Error(`Expected ${animations[name].frames} frames, received ${prepared.length}`);
+          if (live) sprites.current[name] = prepared;
+        } catch (error) {
+          reportError('sprite-prepare', error, { motion: name, src: image.src });
+        }
       }
     };
     void load();

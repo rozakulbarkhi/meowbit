@@ -6,6 +6,7 @@ import usePetAnimation from './usePetAnimation';
 import { chooseWalkTarget, getWalkStep } from './autonomousMovement';
 import { getMovementPollDelay } from './movementTiming';
 import { clampPositionToDisplays, defaultSettings, parsePosition, parseSettings, type Settings } from './settings';
+import { reportError } from './errorReporting';
 
 type Menu = { x: number; y: number } | null;
 const petWindow = getCurrentWindow();
@@ -20,7 +21,7 @@ async function fitWindowToDisplay(position?: { x: number; y: number }) {
     })));
     if (fitted.x !== current.x || fitted.y !== current.y) await petWindow.setPosition(new PhysicalPosition(fitted.x, fitted.y));
     localStorage.setItem('mewbit-position', JSON.stringify(fitted));
-  } catch { /* web preview or monitor API unavailable */ }
+  } catch (error) { reportError('window-fit', error); }
 }
 
 function loadSettings(): Settings {
@@ -75,8 +76,8 @@ export default function App() {
   };
 
   useEffect(() => {
-    try { localStorage.setItem('mewbit-settings', JSON.stringify(settings)); } catch { /* storage unavailable */ }
-    void petWindow.setAlwaysOnTop(settings.alwaysOnTop).catch(() => {});
+    try { localStorage.setItem('mewbit-settings', JSON.stringify(settings)); } catch (error) { reportError('settings-storage', error); }
+    void petWindow.setAlwaysOnTop(settings.alwaysOnTop).catch((error) => reportError('window-always-on-top', error, { enabled: settings.alwaysOnTop }));
   }, [settings]);
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -113,7 +114,7 @@ export default function App() {
             workAreas.current = monitors.map(({ workArea }) => ({
               x: workArea.position.x, y: workArea.position.y, width: workArea.size.width, height: workArea.size.height,
             }));
-          } catch { /* browser preview or monitor API unavailable */ }
+          } catch (error) { reportError('window-resized', error); }
         });
         if (cancelled) stopResizing();
         else {
@@ -122,7 +123,7 @@ export default function App() {
         }
         const enabled = await isAutostartEnabled();
         if (!cancelled) setSettings((s) => ({ ...s, login: enabled }));
-      } catch { /* browser preview */ }
+      } catch (error) { reportError('native-initialization', error); }
     })();
     return () => { cancelled = true; window.clearTimeout(boundaryTimer); unlisten?.(); };
   }, [savePosition]);
@@ -186,7 +187,7 @@ export default function App() {
               }
             }
           }
-        } catch { /* browser preview or monitor API unavailable */ }
+        } catch (error) { reportError('autonomous-movement', error); }
       }
       const delay = getMovementPollDelay(blocked, phase, phaseEndsAt, performance.now());
       timer = window.setTimeout(() => { void tick(); }, delay);
@@ -199,7 +200,7 @@ export default function App() {
     try {
       await petWindow.setSize(new LogicalSize(open ? 320 : 280, open ? 456 : 290));
       await fitWindowToDisplay();
-    } catch { /* browser preview */ }
+    } catch (error) { reportError('panel-resize', error, { open }); }
   };
   const onPointerDown = async (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || (event.target as HTMLElement).closest('button, input, .settings-panel')) return;
@@ -211,7 +212,7 @@ export default function App() {
     if (Math.hypot(event.clientX - down.current.x, event.clientY - down.current.y) > 6) {
       down.current.moved = true; recordActivity();
       draggingUntil.current = Date.now() + 700;
-      try { await petWindow.startDragging(); } catch { /* browser preview */ }
+      try { await petWindow.startDragging(); } catch (error) { reportError('window-drag', error); }
     }
   };
   const toggleAutostart = async () => {
@@ -220,7 +221,8 @@ export default function App() {
       if (next) await enableAutostart(); else await disableAutostart();
       setLoginError(false);
       update('login', next);
-    } catch {
+    } catch (error) {
+      reportError('autostart', error, { enabled: next });
       setLoginError(true);
     }
   };

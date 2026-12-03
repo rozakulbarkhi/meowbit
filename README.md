@@ -35,6 +35,13 @@ The app and DMG are written under `src-tauri/target/release/bundle/`. For distri
 - A single canvas displays one active pose. Changing poses resets its frame clock and replaces the previous frame, keeping the character centered without sprite overlap.
 - Canvas updates follow the active animation's frame rate and speed setting. Rendering pauses while the webview is hidden and while the settings panel or context menu is open.
 - Autonomous walking advances the native window every 50 ms within the current display's horizontal work area. Position, window size, and display work areas are cached during movement; native position updates keep the cached position current, and resizing refreshes the size and display work areas. While resting, movement waits until the next walk phase instead of polling continuously. Dragging still checks and clamps the final position after the move.
+- Prepared animation frames use 62 offscreen canvases. At 672 × 240 RGBA pixels each, their pixel buffers account for about 38.2 MiB (40.0 MB decimal) before browser/GPU overhead. This is a deliberate tradeoff: all poses are ready to draw without repeated per-frame image analysis. If memory pressure becomes measurable, the first option is to cache only the current pose and prepare other poses on demand.
+
+## Reliability and diagnostics
+
+- JavaScript errors and unhandled promise rejections are logged to the webview console with a `[Meowbit:<area>]` prefix. Image loading and preparation failures include the motion and asset URL; native API failures identify the operation. When diagnosing an issue, open the app's webview developer console and search for `Meowbit:`.
+- The Tauri Content Security Policy allows local app content, inline styles used by React-rendered controls, local sprite assets, and Tauri IPC. It does not allow remote scripts or remote image sources. Update the policy deliberately if the app later adds a remote resource.
+- Native window and autostart APIs are unavailable in a plain browser preview. Their rejected calls are reported for diagnosis; the desktop app is the supported runtime for those features.
 
 ## Tests
 
@@ -43,6 +50,8 @@ npm test
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-`npm test` covers animation metadata, motion durations, run looping and return to idle, inactivity sleep thresholds, finite-motion timer firing and cleanup, normalized frame placement, canvas backing dimensions at standard and Retina pixel ratios, random motion selection, pose replacement and fallback, frame timing, single-canvas clearing and alignment, autonomous movement polling cadence, settings parsing, and saved-position display-boundary logic. The Rust workspace currently has no Rust test cases. Run `npm run tauri build` to build the macOS `.app` and DMG.
+`npm test` covers animation metadata, motion durations, run looping and return to idle, inactivity sleep thresholds, finite-motion timer firing and cleanup, normalized frame placement, canvas backing dimensions at standard and Retina pixel ratios, random motion selection, pose replacement and fallback, frame timing, single-canvas clearing and alignment, autonomous movement polling cadence, settings parsing, saved-position display-boundary logic, error-report formatting and global handler cleanup, and CSP restrictions. The Rust workspace currently has no Rust test cases. Run `npm run tauri build` to build the macOS `.app` and DMG.
 
 Sprite source strips are in `assets/animations/`; `run.png` was regenerated and exported at twice its previous dimensions. Run `npm run assets:process` on macOS to regenerate the transparent RGBA strips in `public/assets/animations/`; this command also validates all 62 configured frames. The Canvas renderer loads those processed strips and crops each frame to its visible pixels. See [assets/README.md](assets/README.md) for the pipeline details.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the runtime component map, native boundary, asset flow, and failure handling.

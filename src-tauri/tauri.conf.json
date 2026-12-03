@@ -7,7 +7,9 @@
   "app": {
     "macOSPrivateApi": true,
     "windows": [{ "label": "main", "title": "Meowbit", "width": 280, "height": 290, "x": 1100, "y": 700, "decorations": false, "transparent": true, "backgroundColor": { "red": 0, "green": 0, "blue": 0, "alpha": 0 }, "alwaysOnTop": true, "skipTaskbar": true, "resizable": false, "shadow": false, "visible": true }],
-    "security": { "csp": null }
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
   },
   "bundle": { "active": true, "targets": ["app", "dmg"], "icon": ["icons/icon.png"] }
 }
