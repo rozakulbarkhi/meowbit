@@ -9,7 +9,7 @@ type PetCanvasProps = {
   flip: boolean;
 };
 
-const DISPLAY_SIZE = 180;
+const DISPLAY_SIZE = 100;
 
 function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElement[] {
   const width = image.naturalWidth;

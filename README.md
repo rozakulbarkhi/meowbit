@@ -21,6 +21,6 @@ npm run tauri build
 - Drag the cat to move it. Its window position and preferences are saved locally.
 - Right-click for Play, Sleep/Wake, Always on Top, Settings, and Quit.
 - Hover near the top of the pet for quick settings and a flip control.
-- Settings include size, speed, random behavior, inactivity sleep, always-on-top, and launch at login.
+- The cat defaults to 100 px; settings scale it from 65% to 130%, alongside animation speed, random behavior, inactivity sleep, always-on-top, and launch at login.
 
 Original sprite strips remain unchanged in `assets/animations/`. Run `npm run assets:process` on macOS to regenerate the transparent RGBA strips in `public/assets/animations/`; this command also validates all 62 configured frames. The Canvas renderer loads those processed strips and crops each frame to its visible pixels. See [assets/README.md](assets/README.md) for the pipeline details.
