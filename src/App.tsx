@@ -3,18 +3,28 @@ import { getCurrentWindow, LogicalSize, PhysicalPosition } from '@tauri-apps/api
 import { enable as enableAutostart, disable as disableAutostart, isEnabled as isAutostartEnabled } from '@tauri-apps/plugin-autostart';
 import PetCanvas from './PetCanvas';
 import usePetAnimation from './usePetAnimation';
+import { defaultSettings, parsePosition, parseSettings, type Settings } from './settings';
 
-type Settings = { size: number; speed: number; alwaysOnTop: boolean; behavior: number; sleepAfter: number; login: boolean };
 type Menu = { x: number; y: number } | null;
-const defaults: Settings = { size: 1, speed: 1, alwaysOnTop: true, behavior: 3, sleepAfter: 20, login: false };
 const petWindow = getCurrentWindow();
 
+function loadSettings(): Settings {
+  try { return parseSettings(localStorage.getItem('mewbit-settings')); }
+  catch { return defaultSettings; }
+}
+
+function loadPosition(): { x: number; y: number } | null {
+  try { return parsePosition(localStorage.getItem('mewbit-position')); }
+  catch { return null; }
+}
+
 export default function App() {
-  const [settings, setSettings] = useState<Settings>(() => ({ ...defaults, ...JSON.parse(localStorage.getItem('mewbit-settings') || '{}') }));
+  const [settings, setSettings] = useState<Settings>(loadSettings);
   const [menu, setMenu] = useState<Menu>(null);
   const [panel, setPanel] = useState(false);
   const [paused, setPaused] = useState(false);
   const [flip, setFlip] = useState(false);
+  const [loginError, setLoginError] = useState(false);
   const down = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const { motion, setPose, recordActivity, playRandom, toggleSleep } = usePetAnimation({
     behavior: settings.behavior,
@@ -28,14 +38,19 @@ export default function App() {
   }, []);
   const update = (key: keyof Settings, value: number | boolean) => setSettings((s) => ({ ...s, [key]: value }));
 
-  useEffect(() => { localStorage.setItem('mewbit-settings', JSON.stringify(settings)); void petWindow.setAlwaysOnTop(settings.alwaysOnTop).catch(() => {}); }, [settings]);
+  useEffect(() => {
+    try { localStorage.setItem('mewbit-settings', JSON.stringify(settings)); } catch { /* storage unavailable */ }
+    void petWindow.setAlwaysOnTop(settings.alwaysOnTop).catch(() => {});
+  }, [settings]);
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     (async () => {
       try {
-        const position = JSON.parse(localStorage.getItem('mewbit-position') || 'null');
-        if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) await petWindow.setPosition(new PhysicalPosition(position.x, position.y));
-        unlisten = await petWindow.onMoved(() => { void savePosition(); });
+        const position = loadPosition();
+        if (position) await petWindow.setPosition(new PhysicalPosition(position.x, position.y));
+        unlisten = await petWindow.onMoved(({ payload }) => {
+          try { localStorage.setItem('mewbit-position', JSON.stringify(payload)); } catch { /* storage unavailable */ }
+        });
         const enabled = await isAutostartEnabled();
         setSettings((s) => ({ ...s, login: enabled }));
       } catch { /* browser preview */ }
@@ -59,8 +74,14 @@ export default function App() {
     }
   };
   const toggleAutostart = async () => {
-    const next = !settings.login; try { if (next) await enableAutostart(); else await disableAutostart(); } catch { /* browser preview */ }
-    update('login', next);
+    const next = !settings.login;
+    try {
+      if (next) await enableAutostart(); else await disableAutostart();
+      setLoginError(false);
+      update('login', next);
+    } catch {
+      setLoginError(true);
+    }
   };
 
   return <main className={`app ${panel ? 'panel-open' : ''}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onDoubleClick={() => playRandom()} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
@@ -71,13 +92,13 @@ export default function App() {
     </div>
     {panel && <section className="settings-panel" onPointerDown={(e) => e.stopPropagation()}>
       <header><div><span className="eyebrow">MEOWBIT / PREFERENCES</span><h1>Little cat settings</h1></div><button className="close" onClick={() => void resizeForPanel(false)} aria-label="Close">×</button></header>
-      <label className="setting"><span>Character size <b>{Math.round(settings.size * 100)}%</b></span><input type="range" min="0.65" max="1.3" step="0.05" value={settings.size} onChange={(e) => update('size', Number(e.target.value))} /></label>
+      <label className="setting"><span>Character size <b>{Math.round(settings.size * 100)}%</b></span><input type="range" min="0.65" max="1.3" step="0.05" value={settings.size} onChange={(e) => update('size', Number(e.target.value))} /><small className="setting-hint">Drag the pet to move it around your screen.</small></label>
       <label className="setting"><span>Animation speed <b>{settings.speed.toFixed(1)}×</b></span><input type="range" min="0.6" max="1.7" step="0.1" value={settings.speed} onChange={(e) => update('speed', Number(e.target.value))} /></label>
       <label className="setting"><span>Random antics <b>{settings.behavior}/5</b></span><input type="range" min="1" max="5" step="1" value={settings.behavior} onChange={(e) => update('behavior', Number(e.target.value))} /></label>
       <label className="setting"><span>Sleep after <b>{settings.sleepAfter ? `${settings.sleepAfter} min` : 'Never'}</b></span><input type="range" min="0" max="60" step="5" value={settings.sleepAfter} onChange={(e) => update('sleepAfter', Number(e.target.value))} /></label>
       <div className="toggle-row"><span>Always on top</span><button className={`switch ${settings.alwaysOnTop ? 'on' : ''}`} onClick={() => update('alwaysOnTop', !settings.alwaysOnTop)} aria-label="Toggle always on top"><i /></button></div>
       <div className="toggle-row"><span>Launch at login</span><button className={`switch ${settings.login ? 'on' : ''}`} onClick={() => void toggleAutostart()} aria-label="Toggle launch at login"><i /></button></div>
-      <footer><span className="status-dot" /> Your tiny companion is right at home.</footer>
+      <footer className={loginError ? 'setting-error' : ''}><span className="status-dot" />{loginError ? 'Could not update launch at login.' : 'Your preferences are saved automatically.'}</footer>
     </section>}
     {menu && <>
       <div className="dismiss" onPointerDown={() => setMenu(null)} />
@@ -91,7 +112,7 @@ export default function App() {
         <button onClick={() => { update('alwaysOnTop', !settings.alwaysOnTop); setMenu(null); }}><span>⌃</span> Always on top <small>{settings.alwaysOnTop ? 'On' : 'Off'}</small></button>
         <button onClick={() => void resizeForPanel(true)}><span>⚙</span> Settings</button>
         <div className="menu-rule" />
-        <button className="quit" onClick={() => void petWindow.close()}><span>↗</span> Quit Meowbit</button>
+        <button className="quit" onClick={async () => { await savePosition(); await petWindow.close(); }}><span>↗</span> Quit Meowbit</button>
       </nav>
     </>}
     {!panel && !menu && <div className="hint">right-click for a little menu</div>}
