@@ -13,13 +13,14 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(() => ({ ...defaults, ...JSON.parse(localStorage.getItem('mewbit-settings') || '{}') }));
   const [menu, setMenu] = useState<Menu>(null);
   const [panel, setPanel] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [flip, setFlip] = useState(false);
   const down = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const { motion, setPose, recordActivity, playRandom, toggleSleep } = usePetAnimation({
     behavior: settings.behavior,
     sleepAfter: settings.sleepAfter,
     speed: settings.speed,
-    paused: panel || Boolean(menu),
+    paused: paused || panel || Boolean(menu),
   });
 
   const savePosition = useCallback(async () => {
@@ -64,7 +65,7 @@ export default function App() {
 
   return <main className={`app ${panel ? 'panel-open' : ''}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onDoubleClick={() => playRandom()} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
     <div className="pet-stage" data-tauri-drag-region>
-      <PetCanvas motion={motion} speed={settings.speed} size={settings.size} flip={flip} />
+      <PetCanvas motion={motion} speed={settings.speed} size={settings.size} flip={flip} paused={paused || panel || Boolean(menu)} />
       <button className="tiny-control settings-toggle" title="Settings" onPointerDown={(e) => e.stopPropagation()} onClick={() => void resizeForPanel(!panel)}>⚙</button>
       <button className="tiny-control flip-toggle" title="Turn around" onPointerDown={(e) => e.stopPropagation()} onClick={() => setFlip((f) => !f)}>↔</button>
     </div>
@@ -83,7 +84,10 @@ export default function App() {
       <nav className="context-menu" style={{ left: Math.min(menu.x, window.innerWidth - 178), top: Math.min(menu.y, window.innerHeight - 230) }} onPointerDown={(e) => e.stopPropagation()}>
         <div className="menu-heading">A LITTLE SOMETHING</div>
         <button onClick={() => { playRandom(); setMenu(null); }}><span>✧</span> Play</button>
+        <button onClick={() => { setPose('walk'); setMenu(null); }}><span>→</span> Walk</button>
+        <button onClick={() => { setPose('run'); setMenu(null); }}><span>»</span> Run</button>
         <button onClick={() => { toggleSleep(); setMenu(null); }}><span>{motion === 'sleep' ? '☼' : '☾'}</span> {motion === 'sleep' ? 'Wake up' : 'Sleep'}</button>
+        <button onClick={() => { setPaused((value) => !value); setMenu(null); }}><span>{paused ? '▶' : 'Ⅱ'}</span> {paused ? 'Resume' : 'Pause'}</button>
         <button onClick={() => { update('alwaysOnTop', !settings.alwaysOnTop); setMenu(null); }}><span>⌃</span> Always on top <small>{settings.alwaysOnTop ? 'On' : 'Off'}</small></button>
         <button onClick={() => void resizeForPanel(true)}><span>⚙</span> Settings</button>
         <div className="menu-rule" />

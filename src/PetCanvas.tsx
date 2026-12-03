@@ -7,6 +7,7 @@ type PetCanvasProps = {
   speed: number;
   size: number;
   flip: boolean;
+  paused: boolean;
 };
 
 const DISPLAY_SIZE = 100;
@@ -62,7 +63,7 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
   });
 }
 
-export default function PetCanvas({ motion, speed, size, flip }: PetCanvasProps) {
+export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sprites = useRef<Partial<Record<Motion, HTMLCanvasElement[]>>>({});
   const motionRef = useRef(motion);
@@ -91,7 +92,7 @@ export default function PetCanvas({ motion, speed, size, flip }: PetCanvasProps)
     };
   }, []);
 
-  useEffect(() => { started.current = performance.now(); }, [motion]);
+  useEffect(() => { started.current = performance.now(); }, [motion, paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -104,6 +105,7 @@ export default function PetCanvas({ motion, speed, size, flip }: PetCanvasProps)
     let live = true;
     const draw = (now: number) => {
       if (!live) return;
+      if (paused) return;
       const current = motionRef.current;
       const sequence = sprites.current[current] ?? sprites.current.idle;
       if (sequence?.length) {
@@ -128,7 +130,7 @@ export default function PetCanvas({ motion, speed, size, flip }: PetCanvasProps)
       clearTimeout(timeout);
       cancelAnimationFrame(animationFrame);
     };
-  }, [speed, flip]);
+  }, [speed, flip, paused]);
 
   const canvasStyle = { '--pet-display-size': `${DISPLAY_SIZE * size}px` } as CSSProperties;
   return <canvas ref={canvasRef} className="pet-canvas" width="240" height="240" style={canvasStyle} />;

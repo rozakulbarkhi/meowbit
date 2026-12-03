@@ -7,6 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "assets:process": "swift -module-cache-path /private/tmp/meowbit-module-cache scripts/process-sprites.swift",
     "build": "npm run assets:process && tsc -b && vite build",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
     "tauri": "tauri"
   },
   "dependencies": {

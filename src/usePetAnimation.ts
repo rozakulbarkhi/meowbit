@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { animations, type Motion } from './animations';
+import type { Motion } from './animations';
+import { getMotionDuration, getRandomIdleMotion, getRandomPlayableMotion, shouldPlayRandomIdle } from './animationLogic';
 
 type UsePetAnimationOptions = {
   behavior: number;
@@ -7,9 +8,6 @@ type UsePetAnimationOptions = {
   speed: number;
   paused: boolean;
 };
-
-const randomMotions: Motion[] = ['stretch', 'play_paws', 'jump'];
-const playableMotions: Motion[] = ['jump', 'play_paws', 'stretch', 'sit', 'walk', 'run'];
 
 export default function usePetAnimation({ behavior, sleepAfter, speed, paused }: UsePetAnimationOptions) {
   const [motion, setMotion] = useState<Motion>('idle');
@@ -27,7 +25,7 @@ export default function usePetAnimation({ behavior, sleepAfter, speed, paused }:
   }, []);
 
   const playRandom = useCallback(() => {
-    setPose(playableMotions[Math.floor(Math.random() * playableMotions.length)]);
+    setPose(getRandomPlayableMotion(Math.random()));
   }, [setPose]);
 
   const toggleSleep = useCallback(() => {
@@ -39,22 +37,20 @@ export default function usePetAnimation({ behavior, sleepAfter, speed, paused }:
       if (paused) return;
       const elapsed = Date.now() - lastActivity.current;
       if (sleepAfter > 0 && elapsed >= sleepAfter * 60_000 && motionRef.current !== 'sleep') setMotion('sleep');
-      else if (motionRef.current === 'idle' && Math.random() < 0.025 * behavior / 3) {
-        const choice = randomMotions[Math.floor(Math.random() * randomMotions.length)];
-        setMotion(choice);
+      else if (motionRef.current === 'idle' && shouldPlayRandomIdle(behavior, Math.random())) {
+        setMotion(getRandomIdleMotion(Math.random()));
       }
     }, 4000);
     return () => clearInterval(timer);
   }, [behavior, paused, sleepAfter]);
 
   useEffect(() => {
-    if (motion === 'sit' || (animations[motion].loops && motion !== 'walk' && motion !== 'run')) return;
-    const duration = motion === 'walk' || motion === 'run'
-      ? 2600
-      : animations[motion].frames / (animations[motion].fps * speed) * 1000;
+    if (paused) return;
+    const duration = getMotionDuration(motion, speed);
+    if (duration === null) return;
     const timer = window.setTimeout(() => setMotion('idle'), duration);
     return () => clearTimeout(timer);
-  }, [motion, speed]);
+  }, [motion, paused, speed]);
 
   return { motion, setPose, recordActivity, playRandom, toggleSleep };
 }
