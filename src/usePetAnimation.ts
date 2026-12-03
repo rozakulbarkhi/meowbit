@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Motion } from './animations';
-import { getMotionTransition, getRandomIdleMotion, getRandomPlayableMotion, shouldPlayRandomIdle } from './animationLogic';
+import { getInactivityMotion, getRandomIdleMotion, getRandomPlayableMotion, scheduleMotionTransition, shouldPlayRandomIdle } from './animationLogic';
 
 type UsePetAnimationOptions = {
   behavior: number;
@@ -20,6 +20,12 @@ export default function usePetAnimation({ behavior, sleepAfter, speed, paused }:
     setMotion(next);
   }, []);
 
+  // Autonomous pose changes must not count as user activity. Keeping them on
+  // the same motion state avoids competing animation owners.
+  const setAutomaticPose = useCallback((next: Motion) => {
+    setMotion(next);
+  }, []);
+
   const recordActivity = useCallback(() => {
     lastActivity.current = Date.now();
   }, []);
@@ -36,7 +42,8 @@ export default function usePetAnimation({ behavior, sleepAfter, speed, paused }:
     const timer = window.setInterval(() => {
       if (paused) return;
       const elapsed = Date.now() - lastActivity.current;
-      if (sleepAfter > 0 && elapsed >= sleepAfter * 60_000 && motionRef.current !== 'sleep') setMotion('sleep');
+      const inactivityMotion = getInactivityMotion(motionRef.current, elapsed, sleepAfter);
+      if (inactivityMotion) setMotion(inactivityMotion);
       else if (motionRef.current === 'idle' && shouldPlayRandomIdle(behavior, Math.random())) {
         setMotion(getRandomIdleMotion(Math.random()));
       }
@@ -46,11 +53,8 @@ export default function usePetAnimation({ behavior, sleepAfter, speed, paused }:
 
   useEffect(() => {
     if (paused) return;
-    const transition = getMotionTransition(motion, speed);
-    if (transition === null) return;
-    const timer = window.setTimeout(() => setMotion(transition.nextMotion), transition.durationMs);
-    return () => clearTimeout(timer);
+    return scheduleMotionTransition(motion, speed, setMotion);
   }, [motion, paused, speed]);
 
-  return { motion, setPose, recordActivity, playRandom, toggleSleep };
+  return { motion, setPose, setAutomaticPose, recordActivity, playRandom, toggleSleep };
 }

@@ -5,12 +5,14 @@ import {
   getActiveMotion,
   getAnimationFrameIndex,
   getCanvasBackingSize,
+  getInactivityMotion,
   getMotionDuration,
   getMotionTransition,
   getNormalizedFramePlacement,
   getRandomIdleMotion,
   getRandomPlayableMotion,
   renderPoseFrame,
+  scheduleMotionTransition,
   shouldPlayRandomIdle,
 } from '../src/animationLogic.ts';
 
@@ -72,6 +74,44 @@ test('idle and sustained sleep or sit motions do not schedule a return transitio
   assert.equal(getMotionDuration('idle', 1), null);
   assert.equal(getMotionDuration('sleep', 1), null);
   assert.equal(getMotionDuration('sit', 1), null);
+});
+
+test('inactivity sleeps only after the configured delay and never wakes a sleeping pose', () => {
+  assert.equal(getInactivityMotion('idle', 59_999, 1), null);
+  assert.equal(getInactivityMotion('idle', 60_000, 1), 'sleep');
+  assert.equal(getInactivityMotion('walk', 120_000, 2), 'sleep');
+  assert.equal(getInactivityMotion('idle', 600_000, 0), null);
+  assert.equal(getInactivityMotion('sleep', 600_000, 1), null);
+});
+
+test('finite motion transition timer fires once and cleanup cancels a pending transition', () => {
+  const timers = new Map<number, () => void>();
+  let nextId = 1;
+  let delay = 0;
+  let transitioned: string | null = null;
+  const schedule = (callback: () => void, delayMs: number) => {
+    delay = delayMs;
+    const id = nextId++;
+    timers.set(id, callback);
+    return id;
+  };
+  const cancel = (id: number) => { timers.delete(id); };
+  const cleanup = scheduleMotionTransition('jump', 1, (motion) => { transitioned = motion; }, schedule, cancel);
+
+  assert.equal(delay, 8 / 11 * 1000);
+  assert.equal(timers.size, 1);
+  const [timerId, callback] = [...timers.entries()][0];
+  timers.delete(timerId);
+  callback();
+  assert.equal(transitioned, 'idle');
+  cleanup();
+  assert.equal(timers.size, 0, 'completed timeout is no longer pending');
+
+  transitioned = null;
+  const cancelPending = scheduleMotionTransition('run', 1, (motion) => { transitioned = motion; }, schedule, cancel);
+  cancelPending();
+  assert.equal(timers.size, 0);
+  assert.equal(transitioned, null);
 });
 
 test('random idle antics follow the behavior setting threshold', () => {

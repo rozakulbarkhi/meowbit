@@ -38,13 +38,13 @@ export default function App() {
   const [panel, setPanel] = useState(false);
   const [paused, setPaused] = useState(false);
   const [flip, setFlip] = useState(false);
-  const [autoMotion, setAutoMotion] = useState<'walk' | 'idle' | 'sit' | 'sleep'>('idle');
   const [loginError, setLoginError] = useState(false);
   const down = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const draggingUntil = useRef(0);
+  const manualPoseUntil = useRef(0);
   const movingAutomatically = useRef(false);
   const expectedAutoPosition = useRef<{ x: number; y: number } | null>(null);
-  const { motion, setPose, recordActivity, playRandom, toggleSleep } = usePetAnimation({
+  const { motion, setPose, setAutomaticPose, recordActivity, playRandom, toggleSleep } = usePetAnimation({
     behavior: settings.behavior,
     sleepAfter: settings.sleepAfter,
     speed: settings.speed,
@@ -55,6 +55,20 @@ export default function App() {
     await fitWindowToDisplay();
   }, []);
   const update = (key: keyof Settings, value: number | boolean) => setSettings((s) => ({ ...s, [key]: value }));
+  const setManualPose = (pose: Parameters<typeof setPose>[0]) => {
+    manualPoseUntil.current = Date.now() + 4000;
+    setPose(pose);
+  };
+  const playManualRandom = () => {
+    manualPoseUntil.current = Date.now() + 4000;
+    playRandom();
+  };
+  const toggleManualSleep = () => {
+    // Manual sleep is sustained, so wandering stays paused until the user wakes
+    // the pet. Waking it resumes the normal short interaction grace period.
+    manualPoseUntil.current = motion === 'sleep' ? Date.now() + 4000 : Number.POSITIVE_INFINITY;
+    toggleSleep();
+  };
 
   useEffect(() => {
     try { localStorage.setItem('mewbit-settings', JSON.stringify(settings)); } catch { /* storage unavailable */ }
@@ -96,8 +110,7 @@ export default function App() {
     const chooseRest = () => {
       const choices: Array<'idle' | 'sit' | 'sleep'> = ['idle', 'idle', 'sit', 'sleep'];
       const next = choices[Math.floor(Math.random() * choices.length)];
-      setAutoMotion(next);
-      setPose(next);
+      setAutomaticPose(next);
       phase = 'resting';
       phaseEndsAt = performance.now() + 1800 + Math.random() * 5200;
     };
@@ -106,7 +119,7 @@ export default function App() {
       const now = performance.now();
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
-      const blocked = paused || panel || Boolean(menu) || Date.now() < draggingUntil.current;
+      const blocked = paused || panel || Boolean(menu) || Date.now() < draggingUntil.current || Date.now() < manualPoseUntil.current;
       if (!blocked) {
         try {
           const [position, size, monitors] = await Promise.all([petWindow.outerPosition(), petWindow.outerSize(), availableMonitors()]);
@@ -122,7 +135,7 @@ export default function App() {
           if (phase === 'resting' && now >= phaseEndsAt) {
             phase = 'moving';
             targetX = chooseWalkTarget(minX, maxX);
-            setAutoMotion('walk'); setPose('walk');
+            setAutomaticPose('walk');
             setFlip(targetX < position.x);
           }
           if (phase === 'moving') {
@@ -148,7 +161,7 @@ export default function App() {
     };
     timer = window.setTimeout(() => { void tick(); }, 50);
     return () => { cancelled = true; clearTimeout(timer); movingAutomatically.current = false; };
-  }, [paused, panel, menu, settings.speed, setPose]);
+  }, [paused, panel, menu, settings.speed, setAutomaticPose]);
   const resizeForPanel = async (open: boolean) => {
     setPanel(open); setMenu(null);
     try {
@@ -160,7 +173,7 @@ export default function App() {
     if (event.button !== 0 || (event.target as HTMLElement).closest('button, input, .settings-panel')) return;
     down.current = { x: event.clientX, y: event.clientY, moved: false };
   };
-  const onPointerUp = () => { if (down.current && !down.current.moved) setPose('play_paws'); down.current = null; };
+  const onPointerUp = () => { if (down.current && !down.current.moved) setManualPose('play_paws'); down.current = null; };
   const onPointerMove = async (event: React.PointerEvent<HTMLDivElement>) => {
     if (!down.current || down.current.moved) return;
     if (Math.hypot(event.clientX - down.current.x, event.clientY - down.current.y) > 6) {
@@ -180,9 +193,9 @@ export default function App() {
     }
   };
 
-  return <main className={`app ${panel ? 'panel-open' : ''}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onDoubleClick={() => playRandom()} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
+  return <main className={`app ${panel ? 'panel-open' : ''}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onDoubleClick={playManualRandom} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
     <div className="pet-stage" data-tauri-drag-region>
-      <PetCanvas motion={autoMotion === 'walk' && !paused && !panel && !menu ? 'walk' : motion} speed={settings.speed} size={settings.size} flip={flip} paused={paused || panel || Boolean(menu)} />
+      <PetCanvas motion={motion} speed={settings.speed} size={settings.size} flip={flip} paused={paused || panel || Boolean(menu)} />
       <button className="tiny-control settings-toggle" title="Settings" onPointerDown={(e) => e.stopPropagation()} onClick={() => void resizeForPanel(!panel)}>⚙</button>
       <button className="tiny-control flip-toggle" title="Turn around" onPointerDown={(e) => e.stopPropagation()} onClick={() => setFlip((f) => !f)}>↔</button>
     </div>
@@ -200,10 +213,10 @@ export default function App() {
       <div className="dismiss" onPointerDown={() => setMenu(null)} />
       <nav className="context-menu" style={{ left: Math.min(menu.x, window.innerWidth - 178), top: Math.min(menu.y, window.innerHeight - 230) }} onPointerDown={(e) => e.stopPropagation()}>
         <div className="menu-heading">A LITTLE SOMETHING</div>
-        <button onClick={() => { playRandom(); setMenu(null); }}><span>✧</span> Play</button>
-        <button onClick={() => { setPose('walk'); setMenu(null); }}><span>→</span> Walk</button>
-        <button onClick={() => { setPose('run'); setMenu(null); }}><span>»</span> Run</button>
-        <button onClick={() => { toggleSleep(); setMenu(null); }}><span>{motion === 'sleep' ? '☼' : '☾'}</span> {motion === 'sleep' ? 'Wake up' : 'Sleep'}</button>
+        <button onClick={() => { playManualRandom(); setMenu(null); }}><span>✧</span> Play</button>
+        <button onClick={() => { setManualPose('walk'); setMenu(null); }}><span>→</span> Walk</button>
+        <button onClick={() => { setManualPose('run'); setMenu(null); }}><span>»</span> Run</button>
+        <button onClick={() => { toggleManualSleep(); setMenu(null); }}><span>{motion === 'sleep' ? '☼' : '☾'}</span> {motion === 'sleep' ? 'Wake up' : 'Sleep'}</button>
         <button onClick={() => { setPaused((value) => !value); setMenu(null); }}><span>{paused ? '▶' : 'Ⅱ'}</span> {paused ? 'Resume' : 'Pause'}</button>
         <button onClick={() => { update('alwaysOnTop', !settings.alwaysOnTop); setMenu(null); }}><span>⌃</span> Always on top <small>{settings.alwaysOnTop ? 'On' : 'Off'}</small></button>
         <button onClick={() => void resizeForPanel(true)}><span>⚙</span> Settings</button>

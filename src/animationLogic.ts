@@ -17,6 +17,29 @@ export function getMotionTransition(
   return durationMs === null ? null : { durationMs, nextMotion: 'idle' };
 }
 
+export function getInactivityMotion(
+  motion: Motion,
+  elapsedMs: number,
+  sleepAfterMinutes: number,
+): Motion | null {
+  return sleepAfterMinutes > 0 && elapsedMs >= sleepAfterMinutes * 60_000 && motion !== 'sleep'
+    ? 'sleep'
+    : null;
+}
+
+export function scheduleMotionTransition(
+  motion: Motion,
+  speed: number,
+  onTransition: (motion: Motion) => void,
+  schedule: (callback: () => void, delayMs: number) => number = window.setTimeout.bind(window),
+  cancel: (timer: number) => void = window.clearTimeout.bind(window),
+): () => void {
+  const transition = getMotionTransition(motion, speed);
+  if (transition === null) return () => {};
+  const timer = schedule(() => onTransition(transition.nextMotion), transition.durationMs);
+  return () => cancel(timer);
+}
+
 export function shouldPlayRandomIdle(behavior: number, random: number): boolean {
   return random < 0.025 * behavior / 3;
 }
