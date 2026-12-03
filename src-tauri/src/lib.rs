@@ -17,5 +17,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Mewbit");
+        .expect("error while running Meowbit");
 }

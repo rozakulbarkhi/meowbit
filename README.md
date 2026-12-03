@@ -1,4 +1,4 @@
-# Mewbit
+# Meowbit
 
 A small macOS desktop companion built with Tauri 2, React, TypeScript, Vite, and Canvas.
 

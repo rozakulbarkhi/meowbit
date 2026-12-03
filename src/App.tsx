@@ -69,7 +69,7 @@ export default function App() {
       <button className="tiny-control flip-toggle" title="Turn around" onPointerDown={(e) => e.stopPropagation()} onClick={() => setFlip((f) => !f)}>↔</button>
     </div>
     {panel && <section className="settings-panel" onPointerDown={(e) => e.stopPropagation()}>
-      <header><div><span className="eyebrow">MEWBIT / PREFERENCES</span><h1>Little cat settings</h1></div><button className="close" onClick={() => void resizeForPanel(false)} aria-label="Close">×</button></header>
+      <header><div><span className="eyebrow">MEOWBIT / PREFERENCES</span><h1>Little cat settings</h1></div><button className="close" onClick={() => void resizeForPanel(false)} aria-label="Close">×</button></header>
       <label className="setting"><span>Character size <b>{Math.round(settings.size * 100)}%</b></span><input type="range" min="0.65" max="1.3" step="0.05" value={settings.size} onChange={(e) => update('size', Number(e.target.value))} /></label>
       <label className="setting"><span>Animation speed <b>{settings.speed.toFixed(1)}×</b></span><input type="range" min="0.6" max="1.7" step="0.1" value={settings.speed} onChange={(e) => update('speed', Number(e.target.value))} /></label>
       <label className="setting"><span>Random antics <b>{settings.behavior}/5</b></span><input type="range" min="1" max="5" step="1" value={settings.behavior} onChange={(e) => update('behavior', Number(e.target.value))} /></label>
@@ -87,7 +87,7 @@ export default function App() {
         <button onClick={() => { update('alwaysOnTop', !settings.alwaysOnTop); setMenu(null); }}><span>⌃</span> Always on top <small>{settings.alwaysOnTop ? 'On' : 'Off'}</small></button>
         <button onClick={() => void resizeForPanel(true)}><span>⚙</span> Settings</button>
         <div className="menu-rule" />
-        <button className="quit" onClick={() => void petWindow.close()}><span>↗</span> Quit Mewbit</button>
+        <button className="quit" onClick={() => void petWindow.close()}><span>↗</span> Quit Meowbit</button>
       </nav>
     </>}
     {!panel && !menu && <div className="hint">right-click for a little menu</div>}
