@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from '@tauri-apps/api/window';
 import { enable as enableAutostart, disable as disableAutostart, isEnabled as isAutostartEnabled } from '@tauri-apps/plugin-autostart';
+import PetCanvas, { type Motion } from './PetCanvas';
 
-type Motion = 'idle' | 'walk' | 'run' | 'sit' | 'sleep' | 'jump' | 'play_paws' | 'stretch';
 type Settings = { size: number; speed: number; alwaysOnTop: boolean; behavior: number; sleepAfter: number; login: boolean };
 type Menu = { x: number; y: number } | null;
 const defaults: Settings = { size: 1, speed: 1, alwaysOnTop: true, behavior: 3, sleepAfter: 20, login: false };
@@ -10,76 +10,6 @@ const loops: Record<Motion, boolean> = { idle: true, walk: true, run: true, sit:
 const frames: Record<Motion, number> = { idle: 6, walk: 8, run: 8, sit: 8, sleep: 8, jump: 8, play_paws: 8, stretch: 8 };
 const fps: Record<Motion, number> = { idle: 4, walk: 10, run: 13, sit: 5, sleep: 4, jump: 11, play_paws: 10, stretch: 7 };
 const petWindow = getCurrentWindow();
-
-function PetCanvas({ motion, speed, size, flip }: { motion: Motion; speed: number; size: number; flip: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sprites = useRef<Partial<Record<Motion, HTMLCanvasElement[]>>>({});
-  const motionRef = useRef(motion);
-  const started = useRef(performance.now());
-  motionRef.current = motion;
-
-  useEffect(() => {
-    let live = true;
-    const names: Motion[] = ['idle', 'walk', 'run', 'sit', 'sleep', 'jump', 'play_paws', 'stretch'];
-    const load = async () => {
-      for (const name of names) {
-        const img = new Image();
-        img.src = `/assets/animations/${name === 'idle' ? 'idle_blink' : name}.png`;
-        await new Promise<void>((resolve) => { img.onload = () => resolve(); img.onerror = () => resolve(); });
-        if (!live || !img.naturalWidth) continue;
-        const count = frames[name], cellW = img.naturalWidth / count;
-        const strip = document.createElement('canvas'); strip.width = img.naturalWidth; strip.height = img.naturalHeight;
-        const ctx = strip.getContext('2d', { willReadFrequently: true })!;
-        ctx.drawImage(img, 0, 0);
-        const pixels = ctx.getImageData(0, 0, strip.width, strip.height), { data, width, height } = pixels;
-        // Flood only edge-connected, near-neutral light pixels. The character is outlined,
-        // so enclosed ivory fur stays intact even when it resembles the baked checkerboard.
-        const seen = new Uint8Array(width * height), queue = new Int32Array(width * height); let head = 0, tail = 0;
-        const background = (i: number) => data[i] > 218 && data[i + 1] > 218 && data[i + 2] > 218 && Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) < 17;
-        const add = (x: number, y: number) => { const p = y * width + x, i = p * 4; if (!seen[p] && background(i)) { seen[p] = 1; queue[tail++] = p; } };
-        for (let x = 0; x < width; x++) { add(x, 0); add(x, height - 1); }
-        for (let y = 1; y < height - 1; y++) { add(0, y); add(width - 1, y); }
-        while (head < tail) { const p = queue[head++], x = p % width, y = (p / width) | 0; data[p * 4 + 3] = 0; if (x) add(x - 1, y); if (x + 1 < width) add(x + 1, y); if (y) add(x, y - 1); if (y + 1 < height) add(x, y + 1); }
-        ctx.putImageData(pixels, 0, 0);
-        const prepared: HTMLCanvasElement[] = [];
-        for (let frame = 0; frame < count; frame++) {
-          const left = Math.floor(frame * cellW), right = Math.floor((frame + 1) * cellW);
-          let minX = right, minY = height, maxX = left, maxY = 0;
-          for (let y = 0; y < height; y++) for (let x = left; x < right; x++) if (data[(y * width + x) * 4 + 3] > 24) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
-          const canvas = document.createElement('canvas'); canvas.width = 200; canvas.height = 200;
-          if (minX <= maxX) {
-            const pad = 8, w = maxX - minX + 1, h = maxY - minY + 1, scale = Math.min((200 - pad * 2) / w, (200 - pad * 2) / h);
-            const c = canvas.getContext('2d')!; c.imageSmoothingEnabled = true;
-            c.drawImage(strip, minX, minY, w, h, (200 - w * scale) / 2, (200 - h * scale) / 2, w * scale, h * scale);
-          }
-          prepared.push(canvas);
-        }
-        sprites.current[name] = prepared;
-      }
-    };
-    void load(); return () => { live = false; };
-  }, []);
-
-  useEffect(() => { started.current = performance.now(); }, [motion]);
-  useEffect(() => {
-    const canvas = canvasRef.current; if (!canvas) return;
-    const ctx = canvas.getContext('2d')!; let timer = 0, previousFrame = -1, previousMotion: Motion | null = null;
-    const draw = (now: number) => {
-      const current = motionRef.current, sequence = sprites.current[current] ?? sprites.current.idle;
-      if (sequence?.length) {
-        let index = Math.floor(((now - started.current) / 1000) * fps[current] * speed);
-        index = loops[current] ? index % sequence.length : Math.min(index, sequence.length - 1);
-        if (index !== previousFrame || current !== previousMotion) {
-          ctx.clearRect(0, 0, 240, 240); ctx.save(); ctx.translate(120, 0); ctx.scale(flip ? -1 : 1, 1); ctx.drawImage(sequence[index], -120, 0, 240, 240); ctx.restore(); previousFrame = index; previousMotion = current;
-        }
-      }
-      timer = window.setTimeout(() => requestAnimationFrame(draw), 50);
-    };
-    timer = window.setTimeout(() => requestAnimationFrame(draw), 0); return () => clearTimeout(timer);
-  }, [speed, flip]);
-
-  return <canvas ref={canvasRef} className="pet-canvas" width="240" height="240" style={{ width: `${220 * size}px`, height: `${220 * size}px` }} />;
-}
 
 export default function App() {
   const [settings, setSettings] = useState<Settings>(() => ({ ...defaults, ...JSON.parse(localStorage.getItem('mewbit-settings') || '{}') }));
@@ -154,7 +84,7 @@ export default function App() {
 
   return <main className={`app ${panel ? 'panel-open' : ''}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onDoubleClick={() => playRandom()} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
     <div className="pet-stage" data-tauri-drag-region>
-      <PetCanvas motion={motion} speed={settings.speed} size={settings.size} flip={flip} />
+      <PetCanvas motion={motion} speed={settings.speed} size={settings.size} flip={flip} frames={frames} fps={fps} loops={loops} />
       <button className="tiny-control settings-toggle" title="Settings" onPointerDown={(e) => e.stopPropagation()} onClick={() => void resizeForPanel(!panel)}>⚙</button>
       <button className="tiny-control flip-toggle" title="Turn around" onPointerDown={(e) => e.stopPropagation()} onClick={() => setFlip((f) => !f)}>↔</button>
     </div>
