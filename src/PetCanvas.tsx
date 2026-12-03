@@ -11,32 +11,6 @@ type PetCanvasProps = {
 
 const DISPLAY_SIZE = 180;
 
-function estimateBackgroundColor(data: Uint8ClampedArray, width: number, height: number) {
-  let red = 0;
-  let green = 0;
-  let blue = 0;
-  let samples = 0;
-
-  // The top and bottom edges are clear of the centered cat frames and show the baked checker.
-  for (let x = 0; x < width; x += 4) {
-    for (const y of [0, height - 1]) {
-      const index = (y * width + x) * 4;
-      const r = data[index];
-      const g = data[index + 1];
-      const b = data[index + 2];
-      if (data[index + 3] < 250 || Math.min(r, g, b) < 240
-        || Math.max(r, g, b) - Math.min(r, g, b) > 12) continue;
-      red += r;
-      green += g;
-      blue += b;
-      samples++;
-    }
-  }
-
-  if (!samples) return null;
-  return { red: red / samples, green: green / samples, blue: blue / samples };
-}
-
 function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElement[] {
   const width = image.naturalWidth;
   const height = image.naturalHeight;
@@ -50,50 +24,6 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
 
   const pixels = context.getImageData(0, 0, width, height);
   const { data } = pixels;
-  const background = estimateBackgroundColor(data, width, height);
-  const seen = new Uint8Array(width * height);
-  const queue = new Int32Array(width * height);
-  let head = 0;
-  let tail = 0;
-  const isBackground = (i: number) => {
-    if (!background || data[i + 3] < 250) return false;
-    const red = data[i];
-    const green = data[i + 1];
-    const blue = data[i + 2];
-    const chroma = Math.max(red, green, blue) - Math.min(red, green, blue);
-    return chroma <= 12
-      && Math.abs(red - background.red) <= 10
-      && Math.abs(green - background.green) <= 10
-      && Math.abs(blue - background.blue) <= 10;
-  };
-  const add = (x: number, y: number) => {
-    const pixel = y * width + x;
-    const index = pixel * 4;
-    if (!seen[pixel] && isBackground(index)) {
-      seen[pixel] = 1;
-      queue[tail++] = pixel;
-    }
-  };
-
-  for (let x = 0; x < width; x++) {
-    add(x, 0);
-    add(x, height - 1);
-  }
-  for (let y = 1; y < height - 1; y++) {
-    add(0, y);
-    add(width - 1, y);
-  }
-  while (head < tail) {
-    const pixel = queue[head++];
-    const x = pixel % width;
-    const y = (pixel / width) | 0;
-    data[pixel * 4 + 3] = 0;
-    if (x) add(x - 1, y);
-    if (x + 1 < width) add(x + 1, y);
-    if (y) add(x, y - 1);
-    if (y + 1 < height) add(x, y + 1);
-  }
-  context.putImageData(pixels, 0, 0);
 
   return Array.from({ length: count }, (_, frame) => {
     const left = Math.floor(frame * cellWidth);
@@ -104,7 +34,7 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
     let maxY = 0;
     for (let y = 0; y < height; y++) {
       for (let x = left; x < right; x++) {
-        if (data[(y * width + x) * 4 + 3] > 24) {
+        if (data[(y * width + x) * 4 + 3] > 0) {
           minX = Math.min(minX, x);
           maxX = Math.max(maxX, x);
           minY = Math.min(minY, y);

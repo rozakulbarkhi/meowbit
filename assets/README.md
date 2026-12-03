@@ -1,19 +1,9 @@
-# Cat Desktop Pet — Pixel Art Assets
+# Meowbit sprite assets
 
-Draft asset pack generated from the supplied cat photographs.
+`animations/` contains the untouched source strips. The app loads processed RGBA copies from `../public/assets/animations/`.
 
-## Contents
+## Process and validate
 
-- `reference/`: character overview images.
-- `animations/`: one original generated strip per animation.
-- `metadata/animations.json`: frame-count estimates, source dimensions, and suggested playback settings.
+Run `npm run assets:process` on macOS to rebuild the public strips. The Swift pipeline removes only bright, near-neutral pixels connected to the strip boundary, preserving enclosed light fur and the walking strip's existing alpha. It checks that every configured frame has visible pixels, transparent pixels, and clear top and bottom edges. The command fails if any frame does not meet those checks.
 
-## Important status
-
-This is an organized **draft**, not yet a production-ready sprite pack. The generated images are kept unchanged. Most strips have a checkerboard or white background baked into RGB pixels rather than real transparency. The walking strip has an alpha channel but may contain edge artifacts. Frame boundaries, consistent cell dimensions, and pivots have not yet been validated.
-
-Before using these in the desktop app, the next asset-prep step is to remove backgrounds carefully, inspect each frame, slice the strips into individual frames, and normalize canvas size/pivot. Avoid automatic white-background removal without visual inspection because the cat's fur is also white/cream.
-
-## Suggested animation playback
-
-Use the metadata as starting values only. Tune FPS after reviewing the animation in motion. Idle, sleep, and sit should generally play more slowly than walk/run.
+The current authored metadata defines 62 frames across eight strips. Because some strips divide into half-pixel frame widths, slicing uses proportional boundaries. See `metadata/animations.json` for source dimensions and the processed validation status.

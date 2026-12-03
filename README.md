@@ -23,4 +23,4 @@ npm run tauri build
 - Hover near the top of the pet for quick settings and a flip control.
 - Settings include size, speed, random behavior, inactivity sleep, always-on-top, and launch at login.
 
-The original strips remain in `assets/animations/`; Vite serves copies from `public/assets/animations/`. The Canvas renderer removes only bright, near-neutral pixels connected to each strip's edges, then crops each frame around its visible pixels. This preserves light fur enclosed by the character outline and avoids destructive edits to the source art.
+Original sprite strips remain unchanged in `assets/animations/`. Run `npm run assets:process` on macOS to regenerate the transparent RGBA strips in `public/assets/animations/`; this command also validates all 62 configured frames. The Canvas renderer loads those processed strips and crops each frame to its visible pixels. See [assets/README.md](assets/README.md) for the pipeline details.

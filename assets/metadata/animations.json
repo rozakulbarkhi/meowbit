@@ -1,13 +1,12 @@
 {
   "name": "Cat Desktop Pet - Pixel Art Asset Pack",
   "version": "0.1.0",
-  "status": "draft_assets",
+  "status": "processed_assets_verified",
   "notes": [
-    "These are the original generated sprite strips, organized without destructive edits.",
-    "Most source images have a checkerboard/white preview background baked into RGB pixels; they are NOT verified transparent PNGs.",
-    "The walking strip has an alpha channel, but should still be inspected for edge artifacts before production use.",
-    "Frame counts are estimated from the generated strips; cell boundaries and frame alignment have not been validated.",
-    "Do not treat these as final game-ready atlases until backgrounds are removed, frames are sliced, and dimensions/pivots are normalized."
+    "Original generated strips remain unchanged in assets/animations; processed RGBA copies are in public/assets/animations and are the files loaded by the app.",
+    "Connected bright neutral background pixels are removed by scripts/process-sprites.swift while preserving enclosed light fur and existing alpha.",
+    "The processing command validates visible content and transparent horizontal edges in every configured frame.",
+    "Frame counts remain the authored estimates in this metadata; the source strips have mixed exact and half-pixel frame widths."
   ],
   "animations": [
     {
@@ -21,11 +20,13 @@
       "source_mode": "RGB",
       "has_alpha_channel": false,
       "alpha_channel_non_opaque": false,
-      "background_transparency_verified": false,
+      "processed_mode": "RGBA",
+      "processed_alpha_non_opaque": true,
+      "background_transparency_verified": true,
       "description": "Idle with blink frames included",
       "recommended_initial_fps": 8,
       "loop": true,
-      "status": "draft_strip_not_sliced"
+      "status": "processed_rgba_strip_validated"
     },
     {
       "name": "walk",
@@ -38,11 +39,13 @@
       "source_mode": "RGBA",
       "has_alpha_channel": true,
       "alpha_channel_non_opaque": true,
-      "background_transparency_verified": false,
+      "processed_mode": "RGBA",
+      "processed_alpha_non_opaque": true,
+      "background_transparency_verified": true,
       "description": "Walking cycle",
       "recommended_initial_fps": 10,
       "loop": true,
-      "status": "draft_strip_not_sliced"
+      "status": "processed_rgba_strip_validated"
     },
     {
       "name": "run",
@@ -55,11 +58,13 @@
       "source_mode": "RGB",
       "has_alpha_channel": false,
       "alpha_channel_non_opaque": false,
-      "background_transparency_verified": false,
+      "processed_mode": "RGBA",
+      "processed_alpha_non_opaque": true,
+      "background_transparency_verified": true,
       "description": "Running cycle",
       "recommended_initial_fps": 10,
       "loop": true,
-      "status": "draft_strip_not_sliced"
+      "status": "processed_rgba_strip_validated"
     },
     {
       "name": "sit",
@@ -72,11 +77,13 @@
       "source_mode": "RGB",
       "has_alpha_channel": false,
       "alpha_channel_non_opaque": false,
-      "background_transparency_verified": false,
+      "processed_mode": "RGBA",
+      "processed_alpha_non_opaque": true,
+      "background_transparency_verified": true,
       "description": "Standing-to-sitting sequence",
       "recommended_initial_fps": 8,
       "loop": false,
-      "status": "draft_strip_not_sliced"
+      "status": "processed_rgba_strip_validated"
     },
     {
       "name": "sleep",
@@ -89,11 +96,13 @@
       "source_mode": "RGB",
       "has_alpha_channel": false,
       "alpha_channel_non_opaque": false,
-      "background_transparency_verified": false,
+      "processed_mode": "RGBA",
+      "processed_alpha_non_opaque": true,
+      "background_transparency_verified": true,
       "description": "Settling into sleep / sleeping poses",
       "recommended_initial_fps": 8,
       "loop": true,
-      "status": "draft_strip_not_sliced"
+      "status": "processed_rgba_strip_validated"
     },
     {
       "name": "jump",
@@ -106,11 +115,13 @@
       "source_mode": "RGB",
       "has_alpha_channel": false,
       "alpha_channel_non_opaque": false,
-      "background_transparency_verified": false,
+      "processed_mode": "RGBA",
+      "processed_alpha_non_opaque": true,
+      "background_transparency_verified": true,
       "description": "Jump cycle",
       "recommended_initial_fps": 10,
       "loop": false,
-      "status": "draft_strip_not_sliced"
+      "status": "processed_rgba_strip_validated"
     },
     {
       "name": "play_paws",
@@ -123,11 +134,13 @@
       "source_mode": "RGB",
       "has_alpha_channel": false,
       "alpha_channel_non_opaque": false,
-      "background_transparency_verified": false,
+      "processed_mode": "RGBA",
+      "processed_alpha_non_opaque": true,
+      "background_transparency_verified": true,
       "description": "Playing with paws",
       "recommended_initial_fps": 10,
       "loop": false,
-      "status": "draft_strip_not_sliced"
+      "status": "processed_rgba_strip_validated"
     },
     {
       "name": "stretch",
@@ -140,11 +153,13 @@
       "source_mode": "RGB",
       "has_alpha_channel": false,
       "alpha_channel_non_opaque": false,
-      "background_transparency_verified": false,
+      "processed_mode": "RGBA",
+      "processed_alpha_non_opaque": true,
+      "background_transparency_verified": true,
       "description": "Stretching sequence",
       "recommended_initial_fps": 10,
       "loop": false,
-      "status": "draft_strip_not_sliced"
+      "status": "processed_rgba_strip_validated"
     }
   ]
 }

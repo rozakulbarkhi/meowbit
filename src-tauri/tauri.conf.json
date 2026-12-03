@@ -6,7 +6,7 @@
   "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://127.0.0.1:5173", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
   "app": {
     "macOSPrivateApi": true,
-    "windows": [{ "label": "main", "title": "Meowbit", "width": 280, "height": 290, "x": 1100, "y": 700, "decorations": false, "transparent": true, "alwaysOnTop": true, "skipTaskbar": true, "resizable": false, "shadow": false, "visible": true }],
+    "windows": [{ "label": "main", "title": "Meowbit", "width": 280, "height": 290, "x": 1100, "y": 700, "decorations": false, "transparent": true, "backgroundColor": { "red": 0, "green": 0, "blue": 0, "alpha": 0 }, "alwaysOnTop": true, "skipTaskbar": true, "resizable": false, "shadow": false, "visible": true }],
     "security": { "csp": null }
   },
   "bundle": { "active": true, "targets": ["app", "dmg"], "icon": [] }

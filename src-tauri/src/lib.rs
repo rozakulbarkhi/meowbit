@@ -8,10 +8,11 @@ pub fn run() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             {
-                use tauri::Manager;
+                use tauri::{Manager, window::Color};
                 if let Some(window) = app.get_webview_window("main") {
                     window.set_visible_on_all_workspaces(true)?;
                     window.set_shadow(false)?;
+                    window.set_background_color(Some(Color(0, 0, 0, 0)))?;
                 }
             }
             Ok(())
