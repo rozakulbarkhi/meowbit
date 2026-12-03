@@ -1,18 +1,13 @@
 import { useEffect, useRef } from 'react';
-
-export type Motion = 'idle' | 'walk' | 'run' | 'sit' | 'sleep' | 'jump' | 'play_paws' | 'stretch';
+import { animations, MOTIONS, type Motion } from './animations';
+export type { Motion } from './animations';
 
 type PetCanvasProps = {
   motion: Motion;
   speed: number;
   size: number;
   flip: boolean;
-  frames: Record<Motion, number>;
-  fps: Record<Motion, number>;
-  loops: Record<Motion, boolean>;
 };
-
-const motions: Motion[] = ['idle', 'walk', 'run', 'sit', 'sleep', 'jump', 'play_paws', 'stretch'];
 
 function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElement[] {
   const width = image.naturalWidth;
@@ -99,7 +94,7 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
   });
 }
 
-export default function PetCanvas({ motion, speed, size, flip, frames, fps, loops }: PetCanvasProps) {
+export default function PetCanvas({ motion, speed, size, flip }: PetCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sprites = useRef<Partial<Record<Motion, HTMLCanvasElement[]>>>({});
   const motionRef = useRef(motion);
@@ -109,7 +104,7 @@ export default function PetCanvas({ motion, speed, size, flip, frames, fps, loop
   useEffect(() => {
     let live = true;
     const load = async () => {
-      for (const name of motions) {
+      for (const name of MOTIONS) {
         const image = new Image();
         image.src = `/assets/animations/${name === 'idle' ? 'idle_blink' : name}.png`;
         await new Promise<void>((resolve) => {
@@ -117,7 +112,7 @@ export default function PetCanvas({ motion, speed, size, flip, frames, fps, loop
           image.onerror = () => resolve();
         });
         if (!live || !image.naturalWidth) continue;
-        const prepared = prepareFrames(image, frames[name]);
+        const prepared = prepareFrames(image, animations[name].frames);
         if (live) sprites.current[name] = prepared;
       }
     };
@@ -126,7 +121,7 @@ export default function PetCanvas({ motion, speed, size, flip, frames, fps, loop
       live = false;
       sprites.current = {};
     };
-  }, [frames]);
+  }, []);
 
   useEffect(() => { started.current = performance.now(); }, [motion]);
 
@@ -144,8 +139,8 @@ export default function PetCanvas({ motion, speed, size, flip, frames, fps, loop
       const current = motionRef.current;
       const sequence = sprites.current[current] ?? sprites.current.idle;
       if (sequence?.length) {
-        let index = Math.floor(((now - started.current) / 1000) * fps[current] * speed);
-        index = loops[current] ? index % sequence.length : Math.min(index, sequence.length - 1);
+        let index = Math.floor(((now - started.current) / 1000) * animations[current].fps * speed);
+        index = animations[current].loops ? index % sequence.length : Math.min(index, sequence.length - 1);
         if (index !== previousFrame || current !== previousMotion) {
           context.clearRect(0, 0, 240, 240);
           context.save();
@@ -165,7 +160,7 @@ export default function PetCanvas({ motion, speed, size, flip, frames, fps, loop
       clearTimeout(timeout);
       cancelAnimationFrame(animationFrame);
     };
-  }, [speed, flip, fps, loops]);
+  }, [speed, flip]);
 
   return <canvas ref={canvasRef} className="pet-canvas" width="240" height="240" style={{ width: `${220 * size}px`, height: `${220 * size}px` }} />;
 }
