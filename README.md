@@ -30,6 +30,7 @@ The app and DMG are written under `src-tauri/target/release/bundle/`. For distri
 ## Runtime and performance
 
 - Sprite frames are cached in a fixed 672 × 240 pixel canvas. Frames are normalized by height and bottom-aligned to share character scale and foot baseline while leaving room for wide walking and running poses.
+- The visible canvas keeps its CSS dimensions as the layout source of truth and resizes its backing store to CSS size × device-pixel ratio, including Retina displays. Sprite drawing uses the fixed 672 × 240 coordinate space with high-quality image smoothing.
 - A single canvas displays one active pose. Changing poses resets its frame clock and replaces the previous frame, keeping the character centered without sprite overlap.
 - Canvas updates follow the active animation's frame rate and speed setting. Rendering pauses while the webview is hidden and while the settings panel or context menu is open.
 - Autonomous walking advances the native window in small steps within the current display's horizontal work area; move and resize operations recheck display work areas so the pet stays reachable after dragging or opening settings.
@@ -41,6 +42,6 @@ npm test
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-`npm test` covers animation metadata, motion durations, run looping and return to idle, normalized frame placement, random motion selection, pose replacement and fallback, frame timing, single-canvas clearing and alignment, settings parsing, and saved-position display-boundary logic. The Rust workspace currently has no Rust test cases. Run `npm run tauri build` to build the macOS `.app` and DMG.
+`npm test` covers animation metadata, motion durations, run looping and return to idle, normalized frame placement, canvas backing dimensions at standard and Retina pixel ratios, random motion selection, pose replacement and fallback, frame timing, single-canvas clearing and alignment, settings parsing, and saved-position display-boundary logic. The Rust workspace currently has no Rust test cases. Run `npm run tauri build` to build the macOS `.app` and DMG.
 
 Sprite source strips are in `assets/animations/`; `run.png` was regenerated and exported at twice its previous dimensions. Run `npm run assets:process` on macOS to regenerate the transparent RGBA strips in `public/assets/animations/`; this command also validates all 62 configured frames. The Canvas renderer loads those processed strips and crops each frame to its visible pixels. See [assets/README.md](assets/README.md) for the pipeline details.

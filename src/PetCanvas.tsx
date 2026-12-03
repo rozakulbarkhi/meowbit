@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { animations, MOTIONS, type Motion } from './animations';
-import { getActiveMotion, getAnimationFrameIndex, getNormalizedFramePlacement, renderPoseFrame } from './animationLogic';
+import { getActiveMotion, getAnimationFrameIndex, getCanvasBackingSize, getNormalizedFramePlacement, renderPoseFrame } from './animationLogic';
 export type { Motion } from './animations';
 
 type PetCanvasProps = {
@@ -56,6 +56,8 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
       const placement = getNormalizedFramePlacement(frameWidth, frameHeight, SPRITE_WIDTH, SPRITE_HEIGHT);
       const frameContext = canvas.getContext('2d');
       if (frameContext) {
+        frameContext.imageSmoothingEnabled = true;
+        frameContext.imageSmoothingQuality = 'high';
         frameContext.drawImage(strip, minX, minY, frameWidth, frameHeight,
           placement.x, placement.y, placement.width, placement.height);
       }
@@ -78,6 +80,38 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
     document.addEventListener('visibilitychange', updateVisibility);
     return () => document.removeEventListener('visibilitychange', updateVisibility);
   }, []);
+
+  // Keep the CSS size as the source of truth and allocate enough backing
+  // pixels for the current display scale (including Retina and window moves).
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (!canvas || !context) return;
+    const syncResolution = () => {
+      const { width, height } = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      const backingSize = getCanvasBackingSize(width, height, ratio);
+      const backingWidth = backingSize.width;
+      const backingHeight = backingSize.height;
+      if (canvas.width !== backingWidth || canvas.height !== backingHeight) {
+        canvas.width = backingWidth;
+        canvas.height = backingHeight;
+      }
+      // Drawing code and prepared poses use the fixed 672×240 coordinate
+      // space; this transform maps it exactly onto the CSS-sized backing.
+      context.setTransform(backingWidth / SPRITE_WIDTH, 0, 0, backingHeight / SPRITE_HEIGHT, 0, 0);
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = 'high';
+    };
+    syncResolution();
+    window.addEventListener('resize', syncResolution);
+    const pixelRatioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    pixelRatioQuery.addEventListener('change', syncResolution);
+    return () => {
+      window.removeEventListener('resize', syncResolution);
+      pixelRatioQuery.removeEventListener('change', syncResolution);
+    };
+  }, [size]);
 
   useEffect(() => {
     let live = true;

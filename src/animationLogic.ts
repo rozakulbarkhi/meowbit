@@ -50,6 +50,18 @@ export function getNormalizedFramePlacement(
   return { x: (canvasWidth - width) / 2, y: canvasHeight - height, width, height };
 }
 
+export function getCanvasBackingSize(
+  cssWidth: number,
+  cssHeight: number,
+  devicePixelRatio: number,
+): { width: number; height: number } {
+  const ratio = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  return {
+    width: Math.max(1, Math.round(cssWidth * ratio)),
+    height: Math.max(1, Math.round(cssHeight * ratio)),
+  };
+}
+
 export function renderPoseFrame(
   context: CanvasRenderingContext2D,
   frame: CanvasImageSource,

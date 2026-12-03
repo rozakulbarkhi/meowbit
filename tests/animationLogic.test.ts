@@ -4,6 +4,7 @@ import { animations, MOTIONS } from '../src/animations.ts';
 import {
   getActiveMotion,
   getAnimationFrameIndex,
+  getCanvasBackingSize,
   getMotionDuration,
   getMotionTransition,
   getNormalizedFramePlacement,
@@ -53,6 +54,18 @@ test('frame normalization keeps the same character height and aligns feet across
   assert.equal(stretchedPose.y + stretchedPose.height, 240);
   assert.equal(compactPose.x, 216);
   assert.equal(stretchedPose.x, 96);
+});
+
+test('canvas backing dimensions track CSS size at standard and Retina pixel ratios', () => {
+  assert.deepEqual(getCanvasBackingSize(280, 100, 1), { width: 280, height: 100 });
+  assert.deepEqual(getCanvasBackingSize(280, 100, 2), { width: 560, height: 200 });
+  assert.deepEqual(getCanvasBackingSize(280, 100, 2.5), { width: 700, height: 250 });
+});
+
+test('canvas backing dimensions round fractional CSS pixels and use a safe ratio fallback', () => {
+  assert.deepEqual(getCanvasBackingSize(279.6, 99.4, 2), { width: 559, height: 199 });
+  assert.deepEqual(getCanvasBackingSize(0, 0, 0), { width: 1, height: 1 });
+  assert.deepEqual(getCanvasBackingSize(10, 5, Number.NaN), { width: 10, height: 5 });
 });
 
 test('idle and sustained sleep or sit motions do not schedule a return transition', () => {
