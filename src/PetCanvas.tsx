@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { animations, MOTIONS, type Motion } from './animations';
 export type { Motion } from './animations';
 
@@ -53,7 +53,6 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
       const scale = Math.min((200 - padding * 2) / frameWidth, (200 - padding * 2) / frameHeight);
       const frameContext = canvas.getContext('2d');
       if (frameContext) {
-        frameContext.imageSmoothingEnabled = true;
         frameContext.drawImage(strip, minX, minY, frameWidth, frameHeight,
           (200 - frameWidth * scale) / 2, (200 - frameHeight * scale) / 2,
           frameWidth * scale, frameHeight * scale);
@@ -64,11 +63,19 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
 }
 
 export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanvasProps) {
+  const [documentVisible, setDocumentVisible] = useState(document.visibilityState === 'visible');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sprites = useRef<Partial<Record<Motion, HTMLCanvasElement[]>>>({});
   const motionRef = useRef(motion);
   const started = useRef(performance.now());
   motionRef.current = motion;
+  const shouldPause = paused || !documentVisible;
+
+  useEffect(() => {
+    const updateVisibility = () => setDocumentVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', updateVisibility);
+    return () => document.removeEventListener('visibilitychange', updateVisibility);
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -92,7 +99,7 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
     };
   }, []);
 
-  useEffect(() => { started.current = performance.now(); }, [motion, paused]);
+  useEffect(() => { started.current = performance.now(); }, [motion, shouldPause]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -105,7 +112,7 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
     let live = true;
     const draw = (now: number) => {
       if (!live) return;
-      if (paused) return;
+      if (shouldPause) return;
       const current = motionRef.current;
       const sequence = sprites.current[current] ?? sprites.current.idle;
       if (sequence?.length) {
@@ -122,7 +129,8 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
           previousMotion = current;
         }
       }
-      timeout = window.setTimeout(() => { animationFrame = requestAnimationFrame(draw); }, 50);
+      const frameInterval = 1000 / (animations[current].fps * speed);
+      timeout = window.setTimeout(() => { animationFrame = requestAnimationFrame(draw); }, frameInterval);
     };
     timeout = window.setTimeout(() => { animationFrame = requestAnimationFrame(draw); }, 0);
     return () => {
@@ -130,7 +138,7 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
       clearTimeout(timeout);
       cancelAnimationFrame(animationFrame);
     };
-  }, [speed, flip, paused]);
+  }, [speed, flip, shouldPause]);
 
   const canvasStyle = { '--pet-display-size': `${DISPLAY_SIZE * size}px` } as CSSProperties;
   return <canvas ref={canvasRef} className="pet-canvas" width="240" height="240" style={canvasStyle} />;

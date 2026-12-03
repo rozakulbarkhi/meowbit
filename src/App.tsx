@@ -1,12 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getCurrentWindow, LogicalSize, PhysicalPosition } from '@tauri-apps/api/window';
+import { availableMonitors, getCurrentWindow, LogicalSize, PhysicalPosition } from '@tauri-apps/api/window';
 import { enable as enableAutostart, disable as disableAutostart, isEnabled as isAutostartEnabled } from '@tauri-apps/plugin-autostart';
 import PetCanvas from './PetCanvas';
 import usePetAnimation from './usePetAnimation';
-import { defaultSettings, parsePosition, parseSettings, type Settings } from './settings';
+import { clampPositionToDisplays, defaultSettings, parsePosition, parseSettings, type Settings } from './settings';
 
 type Menu = { x: number; y: number } | null;
 const petWindow = getCurrentWindow();
+
+async function fitWindowToDisplay(position?: { x: number; y: number }) {
+  try {
+    const [monitors, size, current] = await Promise.all([
+      availableMonitors(), petWindow.outerSize(), position ? Promise.resolve(position) : petWindow.outerPosition(),
+    ]);
+    const fitted = clampPositionToDisplays(current, size, monitors.map(({ workArea }) => ({
+      x: workArea.position.x, y: workArea.position.y, width: workArea.size.width, height: workArea.size.height,
+    })));
+    if (fitted.x !== current.x || fitted.y !== current.y) await petWindow.setPosition(new PhysicalPosition(fitted.x, fitted.y));
+    localStorage.setItem('mewbit-position', JSON.stringify(fitted));
+  } catch { /* web preview or monitor API unavailable */ }
+}
 
 function loadSettings(): Settings {
   try { return parseSettings(localStorage.getItem('mewbit-settings')); }
@@ -34,7 +47,7 @@ export default function App() {
   });
 
   const savePosition = useCallback(async () => {
-    try { const p = await petWindow.outerPosition(); localStorage.setItem('mewbit-position', JSON.stringify({ x: p.x, y: p.y })); } catch { /* web preview */ }
+    await fitWindowToDisplay();
   }, []);
   const update = (key: keyof Settings, value: number | boolean) => setSettings((s) => ({ ...s, [key]: value }));
 
@@ -44,22 +57,29 @@ export default function App() {
   }, [settings]);
   useEffect(() => {
     let unlisten: (() => void) | undefined;
+    let boundaryTimer = 0;
+    let cancelled = false;
     (async () => {
       try {
         const position = loadPosition();
-        if (position) await petWindow.setPosition(new PhysicalPosition(position.x, position.y));
-        unlisten = await petWindow.onMoved(({ payload }) => {
-          try { localStorage.setItem('mewbit-position', JSON.stringify(payload)); } catch { /* storage unavailable */ }
+        await fitWindowToDisplay(position ?? undefined);
+        const stopListening = await petWindow.onMoved(({ payload }) => {
+          window.clearTimeout(boundaryTimer);
+          boundaryTimer = window.setTimeout(() => { void fitWindowToDisplay(payload); }, 120);
         });
+        if (cancelled) stopListening(); else unlisten = stopListening;
         const enabled = await isAutostartEnabled();
-        setSettings((s) => ({ ...s, login: enabled }));
+        if (!cancelled) setSettings((s) => ({ ...s, login: enabled }));
       } catch { /* browser preview */ }
     })();
-    return () => { unlisten?.(); };
+    return () => { cancelled = true; window.clearTimeout(boundaryTimer); unlisten?.(); };
   }, [savePosition]);
   const resizeForPanel = async (open: boolean) => {
     setPanel(open); setMenu(null);
-    try { await petWindow.setSize(new LogicalSize(open ? 320 : 280, open ? 456 : 290)); } catch { /* browser preview */ }
+    try {
+      await petWindow.setSize(new LogicalSize(open ? 320 : 280, open ? 456 : 290));
+      await fitWindowToDisplay();
+    } catch { /* browser preview */ }
   };
   const onPointerDown = async (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || (event.target as HTMLElement).closest('button, input, .settings-panel')) return;

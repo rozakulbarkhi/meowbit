@@ -15,6 +15,8 @@ To create a macOS app bundle and DMG:
 npm run tauri build
 ```
 
+The app and DMG are written under `src-tauri/target/release/bundle/`. For distribution outside a local development environment, configure a Developer ID signing identity and Apple notarization credentials before building. A local build without those credentials is not notarized and may be blocked by Gatekeeper on another Mac.
+
 ## Pet controls
 
 - Click the cat for a paw play reaction; double-click to pick an animation.
@@ -22,9 +24,21 @@ npm run tauri build
 - Right-click for Play, Walk, Run, Sleep/Wake, Pause/Resume, Always on Top, Settings, and Quit.
 - Hover near the top of the pet for quick settings and a flip control.
 - The cat defaults to 100 px; settings scale it from 65% to 130%, alongside animation speed, random behavior, inactivity sleep, always-on-top, and launch at login. Preferences are saved locally; launch-at-login follows the macOS login item setting.
+- The pet's saved window position is restored within a connected display's work area. If a display was disconnected, Meowbit moves the window to the nearest available display. Work areas use physical coordinates, including negative origins for displays left of or above the primary display.
+
+## Runtime and performance
+
+- Sprite frames are cached at a fixed 200 × 200 pixels to keep decoded frame memory bounded.
+- Canvas updates follow the active animation's frame rate and speed setting. Rendering pauses while the webview is hidden and while the settings panel or context menu is open.
+- Window move and resize operations recheck display work areas so the pet stays reachable after dragging or opening settings.
 
 ## Tests
 
-Run `npm test` to check animation metadata, motion durations, idle transitions, random motion selection, and settings/position persistence validation.
+```sh
+npm test
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+`npm test` covers animation metadata, motion durations, idle transitions, random motion selection, settings parsing, and saved-position display-boundary logic. The Rust workspace currently has no Rust test cases. Run `npm run tauri build` to build the macOS `.app` and DMG.
 
 Original sprite strips remain unchanged in `assets/animations/`. Run `npm run assets:process` on macOS to regenerate the transparent RGBA strips in `public/assets/animations/`; this command also validates all 62 configured frames. The Canvas renderer loads those processed strips and crops each frame to its visible pixels. See [assets/README.md](assets/README.md) for the pipeline details.
