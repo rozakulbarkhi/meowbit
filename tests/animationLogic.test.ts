@@ -75,12 +75,12 @@ test('pose drawing clears the canvas and uses one stable centered frame box', ()
   renderPoseFrame(context, frame, true);
 
   assert.deepEqual(calls.filter(([name]) => name === 'clearRect'), [
-    ['clearRect', 0, 0, 240, 240],
-    ['clearRect', 0, 0, 240, 240],
+    ['clearRect', 0, 0, 672, 240],
+    ['clearRect', 0, 0, 672, 240],
   ]);
   assert.deepEqual(calls.filter(([name]) => name === 'drawImage'), [
-    ['drawImage', frame, -120, 0, 240, 240],
-    ['drawImage', frame, -120, 0, 240, 240],
+    ['drawImage', frame, -336, 0, 672, 240],
+    ['drawImage', frame, -336, 0, 672, 240],
   ]);
   assert.deepEqual(calls.filter(([name]) => name === 'scale'), [
     ['scale', 1, 1],

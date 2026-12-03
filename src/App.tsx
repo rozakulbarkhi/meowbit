@@ -3,6 +3,7 @@ import { availableMonitors, getCurrentWindow, LogicalSize, PhysicalPosition } fr
 import { enable as enableAutostart, disable as disableAutostart, isEnabled as isAutostartEnabled } from '@tauri-apps/plugin-autostart';
 import PetCanvas from './PetCanvas';
 import usePetAnimation from './usePetAnimation';
+import { chooseWalkTarget, getWalkStep } from './autonomousMovement';
 import { clampPositionToDisplays, defaultSettings, parsePosition, parseSettings, type Settings } from './settings';
 
 type Menu = { x: number; y: number } | null;
@@ -37,8 +38,12 @@ export default function App() {
   const [panel, setPanel] = useState(false);
   const [paused, setPaused] = useState(false);
   const [flip, setFlip] = useState(false);
+  const [autoMotion, setAutoMotion] = useState<'walk' | 'idle' | 'sit' | 'sleep'>('idle');
   const [loginError, setLoginError] = useState(false);
   const down = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const draggingUntil = useRef(0);
+  const movingAutomatically = useRef(false);
+  const expectedAutoPosition = useRef<{ x: number; y: number } | null>(null);
   const { motion, setPose, recordActivity, playRandom, toggleSleep } = usePetAnimation({
     behavior: settings.behavior,
     sleepAfter: settings.sleepAfter,
@@ -65,6 +70,10 @@ export default function App() {
         await fitWindowToDisplay(position ?? undefined);
         const stopListening = await petWindow.onMoved(({ payload }) => {
           window.clearTimeout(boundaryTimer);
+          const expected = expectedAutoPosition.current;
+          const isAutoMove = movingAutomatically.current || (expected && Math.abs(payload.x - expected.x) <= 2 && Math.abs(payload.y - expected.y) <= 2);
+          if (isAutoMove) expectedAutoPosition.current = null;
+          else draggingUntil.current = Date.now() + 500;
           boundaryTimer = window.setTimeout(() => { void fitWindowToDisplay(payload); }, 120);
         });
         if (cancelled) stopListening(); else unlisten = stopListening;
@@ -74,6 +83,72 @@ export default function App() {
     })();
     return () => { cancelled = true; window.clearTimeout(boundaryTimer); unlisten?.(); };
   }, [savePosition]);
+
+  // Move the native window along the bottom of its current monitor. Position is
+  // advanced in small steps, so walk frames follow the actual window motion.
+  useEffect(() => {
+    let cancelled = false;
+    let timer = 0;
+    let phase: 'moving' | 'resting' = 'resting';
+    let targetX = 0;
+    let lastTime = performance.now();
+    let phaseEndsAt = lastTime + 1800;
+    const chooseRest = () => {
+      const choices: Array<'idle' | 'sit' | 'sleep'> = ['idle', 'idle', 'sit', 'sleep'];
+      const next = choices[Math.floor(Math.random() * choices.length)];
+      setAutoMotion(next);
+      setPose(next);
+      phase = 'resting';
+      phaseEndsAt = performance.now() + 1800 + Math.random() * 5200;
+    };
+    const tick = async () => {
+      if (cancelled) return;
+      const now = performance.now();
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+      const blocked = paused || panel || Boolean(menu) || Date.now() < draggingUntil.current;
+      if (!blocked) {
+        try {
+          const [position, size, monitors] = await Promise.all([petWindow.outerPosition(), petWindow.outerSize(), availableMonitors()]);
+          const monitor = monitors.reduce((best, item) => {
+            const a = item.workArea; const b = best.workArea;
+            const overlap = (area: typeof a) => Math.max(0, Math.min(position.x + size.width, area.position.x + area.size.width) - Math.max(position.x, area.position.x))
+              * Math.max(0, Math.min(position.y + size.height, area.position.y + area.size.height) - Math.max(position.y, area.position.y));
+            return overlap(a) > overlap(b) ? item : best;
+          });
+          const area = monitor.workArea;
+          const minX = area.position.x;
+          const maxX = Math.max(minX, minX + area.size.width - size.width);
+          if (phase === 'resting' && now >= phaseEndsAt) {
+            phase = 'moving';
+            targetX = chooseWalkTarget(minX, maxX);
+            setAutoMotion('walk'); setPose('walk');
+            setFlip(targetX < position.x);
+          }
+          if (phase === 'moving') {
+            const step = getWalkStep(position.x, targetX, minX, maxX, settings.speed, dt);
+            const remaining = step.remaining;
+            if (Math.abs(remaining) < 3) chooseRest();
+            else {
+              setFlip(remaining < 0);
+              const nextX = step.x;
+              const nextY = Math.min(Math.max(position.y, area.position.y), area.position.y + area.size.height - size.height);
+              expectedAutoPosition.current = { x: Math.round(nextX), y: Math.round(nextY) };
+              movingAutomatically.current = true;
+              try {
+                await petWindow.setPosition(new PhysicalPosition(Math.round(nextX), Math.round(nextY)));
+              } finally {
+                movingAutomatically.current = false;
+              }
+            }
+          }
+        } catch { /* browser preview or monitor API unavailable */ }
+      }
+      timer = window.setTimeout(() => { void tick(); }, 50);
+    };
+    timer = window.setTimeout(() => { void tick(); }, 50);
+    return () => { cancelled = true; clearTimeout(timer); movingAutomatically.current = false; };
+  }, [paused, panel, menu, settings.speed, setPose]);
   const resizeForPanel = async (open: boolean) => {
     setPanel(open); setMenu(null);
     try {
@@ -90,6 +165,7 @@ export default function App() {
     if (!down.current || down.current.moved) return;
     if (Math.hypot(event.clientX - down.current.x, event.clientY - down.current.y) > 6) {
       down.current.moved = true; recordActivity();
+      draggingUntil.current = Date.now() + 700;
       try { await petWindow.startDragging(); } catch { /* browser preview */ }
     }
   };
@@ -106,7 +182,7 @@ export default function App() {
 
   return <main className={`app ${panel ? 'panel-open' : ''}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onDoubleClick={() => playRandom()} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
     <div className="pet-stage" data-tauri-drag-region>
-      <PetCanvas motion={motion} speed={settings.speed} size={settings.size} flip={flip} paused={paused || panel || Boolean(menu)} />
+      <PetCanvas motion={autoMotion === 'walk' && !paused && !panel && !menu ? 'walk' : motion} speed={settings.speed} size={settings.size} flip={flip} paused={paused || panel || Boolean(menu)} />
       <button className="tiny-control settings-toggle" title="Settings" onPointerDown={(e) => e.stopPropagation()} onClick={() => void resizeForPanel(!panel)}>⚙</button>
       <button className="tiny-control flip-toggle" title="Turn around" onPointerDown={(e) => e.stopPropagation()} onClick={() => setFlip((f) => !f)}>↔</button>
     </div>

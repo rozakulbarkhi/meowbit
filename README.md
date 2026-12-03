@@ -25,13 +25,14 @@ The app and DMG are written under `src-tauri/target/release/bundle/`. For distri
 - Hover near the top of the pet for quick settings and a flip control.
 - The cat defaults to 100 px; settings scale it from 65% to 130%, alongside animation speed, random behavior, inactivity sleep, always-on-top, and launch at login. Preferences are saved locally; launch-at-login follows the macOS login item setting.
 - The pet's saved window position is restored within a connected display's work area. If a display was disconnected, Meowbit moves the window to the nearest available display. Work areas use physical coordinates, including negative origins for displays left of or above the primary display.
+- When unpaused and outside settings or menus, the pet wanders along the bottom of its current display, alternating between short walks and idle, sitting, or sleeping breaks. Dragging temporarily pauses wandering; the speed setting controls its walking pace.
 
 ## Runtime and performance
 
-- Sprite frames are cached at a fixed 200 × 200 pixels to keep decoded frame memory bounded.
-- A single canvas displays one active pose. Changing poses resets its frame clock and replaces the previous frame, keeping the character anchored in the same fixed canvas area without sprite overlap.
+- Sprite frames are cached in a fixed 672 × 240 pixel canvas. Frames are normalized by height to preserve their proportions while leaving room for wide walking and running poses.
+- A single canvas displays one active pose. Changing poses resets its frame clock and replaces the previous frame, keeping the character centered without sprite overlap.
 - Canvas updates follow the active animation's frame rate and speed setting. Rendering pauses while the webview is hidden and while the settings panel or context menu is open.
-- Window move and resize operations recheck display work areas so the pet stays reachable after dragging or opening settings.
+- Autonomous walking advances the native window in small steps within the current display's horizontal work area; move and resize operations recheck display work areas so the pet stays reachable after dragging or opening settings.
 
 ## Tests
 

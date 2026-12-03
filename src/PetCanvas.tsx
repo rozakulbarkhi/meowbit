@@ -12,6 +12,8 @@ type PetCanvasProps = {
 };
 
 const DISPLAY_SIZE = 100;
+const SPRITE_WIDTH = 672;
+const SPRITE_HEIGHT = 240;
 
 function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElement[] {
   const width = image.naturalWidth;
@@ -45,17 +47,18 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
       }
     }
     const canvas = document.createElement('canvas');
-    canvas.width = 200;
-    canvas.height = 200;
+    canvas.width = SPRITE_WIDTH;
+    canvas.height = SPRITE_HEIGHT;
     if (minX <= maxX) {
-      const padding = 8;
       const frameWidth = maxX - minX + 1;
       const frameHeight = maxY - minY + 1;
-      const scale = Math.min((200 - padding * 2) / frameWidth, (200 - padding * 2) / frameHeight);
+      // Normalize each pose by height. A stretched running frame can be wide,
+      // so give the sprite a wider box instead of shrinking it to fit a square.
+      const scale = SPRITE_HEIGHT / frameHeight;
       const frameContext = canvas.getContext('2d');
       if (frameContext) {
         frameContext.drawImage(strip, minX, minY, frameWidth, frameHeight,
-          (200 - frameWidth * scale) / 2, (200 - frameHeight * scale) / 2,
+          (SPRITE_WIDTH - frameWidth * scale) / 2, (SPRITE_HEIGHT - frameHeight * scale) / 2,
           frameWidth * scale, frameHeight * scale);
       }
     }
@@ -104,7 +107,7 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
     started.current = performance.now();
     if (shouldPause) return;
     const context = canvasRef.current?.getContext('2d');
-    context?.clearRect(0, 0, 240, 240);
+    context?.clearRect(0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
   }, [motion, shouldPause]);
 
   useEffect(() => { started.current = performance.now(); }, [shouldPause]);
@@ -145,6 +148,10 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
     };
   }, [motion, speed, flip, shouldPause]);
 
-  const canvasStyle = { '--pet-display-size': `${DISPLAY_SIZE * size}px` } as CSSProperties;
-  return <canvas ref={canvasRef} className="pet-canvas" width="240" height="240" style={canvasStyle} />;
+  const canvasStyle = {
+    '--pet-display-width': `${DISPLAY_SIZE * 2.8 * size}px`,
+    '--pet-display-height': `${DISPLAY_SIZE * size}px`,
+    '--motion-scale': motion === 'walk' || motion === 'run' ? 1.5 : 1,
+  } as CSSProperties;
+  return <canvas ref={canvasRef} className="pet-canvas" width={SPRITE_WIDTH} height={SPRITE_HEIGHT} style={canvasStyle} />;
 }

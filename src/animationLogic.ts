@@ -35,10 +35,10 @@ export function renderPoseFrame(
   frame: CanvasImageSource,
   flip: boolean,
 ): void {
-  context.clearRect(0, 0, 240, 240);
+  context.clearRect(0, 0, 672, 240);
   context.save();
-  context.translate(120, 0);
+  context.translate(336, 0);
   context.scale(flip ? -1 : 1, 1);
-  context.drawImage(frame, -120, 0, 240, 240);
+  context.drawImage(frame, -336, 0, 672, 240);
   context.restore();
 }
