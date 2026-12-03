@@ -29,6 +29,7 @@ The app and DMG are written under `src-tauri/target/release/bundle/`. For distri
 ## Runtime and performance
 
 - Sprite frames are cached at a fixed 200 × 200 pixels to keep decoded frame memory bounded.
+- A single canvas displays one active pose. Changing poses resets its frame clock and replaces the previous frame, keeping the character anchored in the same fixed canvas area without sprite overlap.
 - Canvas updates follow the active animation's frame rate and speed setting. Rendering pauses while the webview is hidden and while the settings panel or context menu is open.
 - Window move and resize operations recheck display work areas so the pet stays reachable after dragging or opening settings.
 
@@ -39,6 +40,6 @@ npm test
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-`npm test` covers animation metadata, motion durations, idle transitions, random motion selection, settings parsing, and saved-position display-boundary logic. The Rust workspace currently has no Rust test cases. Run `npm run tauri build` to build the macOS `.app` and DMG.
+`npm test` covers animation metadata, motion durations, idle transitions, random motion selection, pose replacement and fallback, frame timing, single-canvas clearing and alignment, settings parsing, and saved-position display-boundary logic. The Rust workspace currently has no Rust test cases. Run `npm run tauri build` to build the macOS `.app` and DMG.
 
 Original sprite strips remain unchanged in `assets/animations/`. Run `npm run assets:process` on macOS to regenerate the transparent RGBA strips in `public/assets/animations/`; this command also validates all 62 configured frames. The Canvas renderer loads those processed strips and crops each frame to its visible pixels. See [assets/README.md](assets/README.md) for the pipeline details.

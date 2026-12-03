@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { animations, MOTIONS } from '../src/animations.ts';
-import { getMotionDuration, getRandomIdleMotion, getRandomPlayableMotion, shouldPlayRandomIdle } from '../src/animationLogic.ts';
+import {
+  getActiveMotion,
+  getAnimationFrameIndex,
+  getMotionDuration,
+  getRandomIdleMotion,
+  getRandomPlayableMotion,
+  renderPoseFrame,
+  shouldPlayRandomIdle,
+} from '../src/animationLogic.ts';
 
 test('animation metadata covers every motion with valid playback values', () => {
   assert.deepEqual(Object.keys(animations).sort(), [...MOTIONS].sort());
@@ -37,4 +45,45 @@ test('random motion selection maps samples to the expected choices', () => {
   assert.equal(getRandomIdleMotion(0.99), 'jump');
   assert.equal(getRandomPlayableMotion(0), 'jump');
   assert.equal(getRandomPlayableMotion(0.99), 'run');
+});
+
+test('pose selection replaces the previous pose and falls back only when frames are unavailable', () => {
+  const frames = { idle: [{ id: 'idle' }], jump: [{ id: 'jump' }] };
+  assert.equal(getActiveMotion('jump', frames), 'jump');
+  assert.equal(getActiveMotion('sleep', frames), 'idle');
+});
+
+test('each pose starts on its first frame and finite poses hold their last frame', () => {
+  assert.equal(getAnimationFrameIndex(0, 'jump', 1, 8), 0);
+  assert.equal(getAnimationFrameIndex(100_000, 'jump', 1, 8), 7);
+  assert.equal(getAnimationFrameIndex(800, 'walk', 1, 8), 0);
+});
+
+test('pose drawing clears the canvas and uses one stable centered frame box', () => {
+  const calls: unknown[][] = [];
+  const context = {
+    clearRect: (...args: number[]) => calls.push(['clearRect', ...args]),
+    save: () => calls.push(['save']),
+    translate: (...args: number[]) => calls.push(['translate', ...args]),
+    scale: (...args: number[]) => calls.push(['scale', ...args]),
+    drawImage: (...args: unknown[]) => calls.push(['drawImage', ...args]),
+    restore: () => calls.push(['restore']),
+  } as unknown as CanvasRenderingContext2D;
+  const frame = {} as CanvasImageSource;
+
+  renderPoseFrame(context, frame, false);
+  renderPoseFrame(context, frame, true);
+
+  assert.deepEqual(calls.filter(([name]) => name === 'clearRect'), [
+    ['clearRect', 0, 0, 240, 240],
+    ['clearRect', 0, 0, 240, 240],
+  ]);
+  assert.deepEqual(calls.filter(([name]) => name === 'drawImage'), [
+    ['drawImage', frame, -120, 0, 240, 240],
+    ['drawImage', frame, -120, 0, 240, 240],
+  ]);
+  assert.deepEqual(calls.filter(([name]) => name === 'scale'), [
+    ['scale', 1, 1],
+    ['scale', -1, 1],
+  ]);
 });

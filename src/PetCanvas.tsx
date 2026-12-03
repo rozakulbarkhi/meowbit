@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { animations, MOTIONS, type Motion } from './animations';
+import { getActiveMotion, getAnimationFrameIndex, renderPoseFrame } from './animationLogic';
 export type { Motion } from './animations';
 
 type PetCanvasProps = {
@@ -99,7 +100,14 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
     };
   }, []);
 
-  useEffect(() => { started.current = performance.now(); }, [motion, shouldPause]);
+  useLayoutEffect(() => {
+    started.current = performance.now();
+    if (shouldPause) return;
+    const context = canvasRef.current?.getContext('2d');
+    context?.clearRect(0, 0, 240, 240);
+  }, [motion, shouldPause]);
+
+  useEffect(() => { started.current = performance.now(); }, [shouldPause]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -114,22 +122,19 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
       if (!live) return;
       if (shouldPause) return;
       const current = motionRef.current;
-      const sequence = sprites.current[current] ?? sprites.current.idle;
+      const activeMotion = getActiveMotion(current, sprites.current);
+      const sequence = sprites.current[activeMotion];
       if (sequence?.length) {
-        let index = Math.floor(((now - started.current) / 1000) * animations[current].fps * speed);
-        index = animations[current].loops ? index % sequence.length : Math.min(index, sequence.length - 1);
+        const index = getAnimationFrameIndex(now - started.current, activeMotion, speed, sequence.length);
         if (index !== previousFrame || current !== previousMotion) {
-          context.clearRect(0, 0, 240, 240);
-          context.save();
-          context.translate(120, 0);
-          context.scale(flip ? -1 : 1, 1);
-          context.drawImage(sequence[index], -120, 0, 240, 240);
-          context.restore();
+          // One canvas represents one pose. Clear before every replacement so
+          // transparent pixels from the previous frame or pose cannot remain.
+          renderPoseFrame(context, sequence[index], flip);
           previousFrame = index;
           previousMotion = current;
         }
       }
-      const frameInterval = 1000 / (animations[current].fps * speed);
+      const frameInterval = 1000 / (animations[activeMotion].fps * speed);
       timeout = window.setTimeout(() => { animationFrame = requestAnimationFrame(draw); }, frameInterval);
     };
     timeout = window.setTimeout(() => { animationFrame = requestAnimationFrame(draw); }, 0);
@@ -138,7 +143,7 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
       clearTimeout(timeout);
       cancelAnimationFrame(animationFrame);
     };
-  }, [speed, flip, shouldPause]);
+  }, [motion, speed, flip, shouldPause]);
 
   const canvasStyle = { '--pet-display-size': `${DISPLAY_SIZE * size}px` } as CSSProperties;
   return <canvas ref={canvasRef} className="pet-canvas" width="240" height="240" style={canvasStyle} />;
