@@ -4,6 +4,7 @@ import { enable as enableAutostart, disable as disableAutostart, isEnabled as is
 import PetCanvas from './PetCanvas';
 import usePetAnimation from './usePetAnimation';
 import { chooseWalkTarget, getWalkStep } from './autonomousMovement';
+import { getMovementPollDelay } from './movementTiming';
 import { clampPositionToDisplays, defaultSettings, parsePosition, parseSettings, type Settings } from './settings';
 
 type Menu = { x: number; y: number } | null;
@@ -44,6 +45,9 @@ export default function App() {
   const manualPoseUntil = useRef(0);
   const movingAutomatically = useRef(false);
   const expectedAutoPosition = useRef<{ x: number; y: number } | null>(null);
+  const windowPosition = useRef<{ x: number; y: number } | null>(null);
+  const windowSize = useRef<{ width: number; height: number } | null>(null);
+  const workAreas = useRef<Array<{ x: number; y: number; width: number; height: number }> | null>(null);
   const { motion, setPose, setAutomaticPose, recordActivity, playRandom, toggleSleep } = usePetAnimation({
     behavior: settings.behavior,
     sleepAfter: settings.sleepAfter,
@@ -82,15 +86,40 @@ export default function App() {
       try {
         const position = loadPosition();
         await fitWindowToDisplay(position ?? undefined);
+        const [actualPosition, actualSize, monitors] = await Promise.all([
+          petWindow.outerPosition(), petWindow.outerSize(), availableMonitors(),
+        ]);
+        windowPosition.current = { x: actualPosition.x, y: actualPosition.y };
+        windowSize.current = { width: actualSize.width, height: actualSize.height };
+        workAreas.current = monitors.map(({ workArea }) => ({
+          x: workArea.position.x, y: workArea.position.y, width: workArea.size.width, height: workArea.size.height,
+        }));
         const stopListening = await petWindow.onMoved(({ payload }) => {
+          windowPosition.current = { x: payload.x, y: payload.y };
           window.clearTimeout(boundaryTimer);
           const expected = expectedAutoPosition.current;
           const isAutoMove = movingAutomatically.current || (expected && Math.abs(payload.x - expected.x) <= 2 && Math.abs(payload.y - expected.y) <= 2);
           if (isAutoMove) expectedAutoPosition.current = null;
           else draggingUntil.current = Date.now() + 500;
-          boundaryTimer = window.setTimeout(() => { void fitWindowToDisplay(payload); }, 120);
+          // Programmatic movement already follows the cached work area. Only
+          // user initiated moves need a monitor boundary correction.
+          if (!isAutoMove) boundaryTimer = window.setTimeout(() => { void fitWindowToDisplay(payload); }, 120);
         });
         if (cancelled) stopListening(); else unlisten = stopListening;
+        const stopResizing = await petWindow.onResized(async () => {
+          try {
+            const [size, monitors] = await Promise.all([petWindow.outerSize(), availableMonitors()]);
+            windowSize.current = { width: size.width, height: size.height };
+            workAreas.current = monitors.map(({ workArea }) => ({
+              x: workArea.position.x, y: workArea.position.y, width: workArea.size.width, height: workArea.size.height,
+            }));
+          } catch { /* browser preview or monitor API unavailable */ }
+        });
+        if (cancelled) stopResizing();
+        else {
+          const previousUnlisten = unlisten;
+          unlisten = () => { previousUnlisten?.(); stopResizing(); };
+        }
         const enabled = await isAutostartEnabled();
         if (!cancelled) setSettings((s) => ({ ...s, login: enabled }));
       } catch { /* browser preview */ }
@@ -120,18 +149,18 @@ export default function App() {
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       const blocked = paused || panel || Boolean(menu) || Date.now() < draggingUntil.current || Date.now() < manualPoseUntil.current;
-      if (!blocked) {
+      if (!blocked && windowPosition.current && windowSize.current && workAreas.current?.length) {
         try {
-          const [position, size, monitors] = await Promise.all([petWindow.outerPosition(), petWindow.outerSize(), availableMonitors()]);
-          const monitor = monitors.reduce((best, item) => {
-            const a = item.workArea; const b = best.workArea;
-            const overlap = (area: typeof a) => Math.max(0, Math.min(position.x + size.width, area.position.x + area.size.width) - Math.max(position.x, area.position.x))
-              * Math.max(0, Math.min(position.y + size.height, area.position.y + area.size.height) - Math.max(position.y, area.position.y));
-            return overlap(a) > overlap(b) ? item : best;
+          const position = windowPosition.current;
+          const size = windowSize.current;
+          const areas = workAreas.current;
+          const area = areas.reduce((best, candidate) => {
+            const overlap = (bounds: typeof candidate) => Math.max(0, Math.min(position.x + size.width, bounds.x + bounds.width) - Math.max(position.x, bounds.x))
+              * Math.max(0, Math.min(position.y + size.height, bounds.y + bounds.height) - Math.max(position.y, bounds.y));
+            return overlap(candidate) > overlap(best) ? candidate : best;
           });
-          const area = monitor.workArea;
-          const minX = area.position.x;
-          const maxX = Math.max(minX, minX + area.size.width - size.width);
+          const minX = area.x;
+          const maxX = Math.max(minX, minX + area.width - size.width);
           if (phase === 'resting' && now >= phaseEndsAt) {
             phase = 'moving';
             targetX = chooseWalkTarget(minX, maxX);
@@ -145,8 +174,10 @@ export default function App() {
             else {
               setFlip(remaining < 0);
               const nextX = step.x;
-              const nextY = Math.min(Math.max(position.y, area.position.y), area.position.y + area.size.height - size.height);
-              expectedAutoPosition.current = { x: Math.round(nextX), y: Math.round(nextY) };
+              const nextY = Math.min(Math.max(position.y, area.y), area.y + area.height - size.height);
+              const nextPosition = { x: Math.round(nextX), y: Math.round(nextY) };
+              windowPosition.current = nextPosition;
+              expectedAutoPosition.current = nextPosition;
               movingAutomatically.current = true;
               try {
                 await petWindow.setPosition(new PhysicalPosition(Math.round(nextX), Math.round(nextY)));
@@ -157,7 +188,8 @@ export default function App() {
           }
         } catch { /* browser preview or monitor API unavailable */ }
       }
-      timer = window.setTimeout(() => { void tick(); }, 50);
+      const delay = getMovementPollDelay(blocked, phase, phaseEndsAt, performance.now());
+      timer = window.setTimeout(() => { void tick(); }, delay);
     };
     timer = window.setTimeout(() => { void tick(); }, 50);
     return () => { cancelled = true; clearTimeout(timer); movingAutomatically.current = false; };
