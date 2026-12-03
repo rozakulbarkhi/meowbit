@@ -13,7 +13,7 @@ Meowbit is a single-window macOS desktop pet. The frontend is a React/TypeScript
 
 ## Asset and rendering flow
 
-Authored strips in `assets/animations/` are processed into transparent RGBA strips in `public/assets/animations/` by `scripts/process-sprites.swift`. The frontend loads one strip per motion, crops each frame to its non-transparent bounds, and scales it into a shared 672 × 240 frame canvas. A single visible canvas draws one prepared frame at a time and adjusts its backing resolution for the display's device-pixel ratio.
+Authored strips in `assets/animations/` are processed into transparent RGBA strips in `public/assets/animations/` by `scripts/process-sprites.swift`. The frontend loads one strip per motion, crops each frame using pixels with alpha above 16 so faint fringe pixels do not shrink the character, and normalizes against that animation's median visible height. Frames are bottom-aligned in a shared 672 × 240 canvas; walk and run get a small additional display scale because their silhouettes are narrower. A single visible canvas draws one prepared frame at a time and adjusts its backing resolution for the display's device-pixel ratio.
 
 The current metadata defines 62 frames, so prepared canvases hold approximately 38.2 MiB of raw RGBA pixels. Browser and graphics-driver overhead adds to that estimate. This eager cache avoids repeating image analysis during pose changes. Measure actual app memory before changing the strategy; lazy preparation trades memory for work during first use of each pose.
 

@@ -33,7 +33,9 @@ export function scheduleMotionTransition(
   onTransition: (motion: Motion) => void,
   schedule: (callback: () => void, delayMs: number) => number = window.setTimeout.bind(window),
   cancel: (timer: number) => void = window.clearTimeout.bind(window),
+  autonomous = false,
 ): () => void {
+  if (autonomous) return () => {};
   const transition = getMotionTransition(motion, speed);
   if (transition === null) return () => {};
   const timer = schedule(() => onTransition(transition.nextMotion), transition.durationMs);
@@ -66,8 +68,9 @@ export function getNormalizedFramePlacement(
   contentHeight: number,
   canvasWidth = 672,
   canvasHeight = 240,
+  referenceHeight = contentHeight,
 ): { x: number; y: number; width: number; height: number } {
-  const scale = canvasHeight / contentHeight;
+  const scale = canvasHeight / referenceHeight;
   const width = contentWidth * scale;
   const height = contentHeight * scale;
   return { x: (canvasWidth - width) / 2, y: canvasHeight - height, width, height };

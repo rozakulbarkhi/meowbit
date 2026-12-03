@@ -31,6 +31,15 @@ test('finite motions return to idle after their configured duration', () => {
   assert.equal(getMotionDuration('run', 0.7), 2600);
 });
 
+test('autonomous walking does not time out to idle while movement is still active', () => {
+  let transitioned = false;
+  const schedule = () => { transitioned = true; return 1; };
+  const cleanup = scheduleMotionTransition('walk', 1, () => { transitioned = true; }, schedule, () => {}, true);
+
+  assert.equal(transitioned, false);
+  cleanup();
+});
+
 test('run loops cleanly and its timed transition returns to idle', () => {
   const availableFrames = { idle: Array(6), run: Array(8) };
   let currentMotion = getActiveMotion('idle', availableFrames);
@@ -56,6 +65,18 @@ test('frame normalization keeps the same character height and aligns feet across
   assert.equal(stretchedPose.y + stretchedPose.height, 240);
   assert.equal(compactPose.x, 216);
   assert.equal(stretchedPose.x, 96);
+});
+
+test('animation reference height keeps its median scale while preserving frame height changes', () => {
+  const referenceFrame = getNormalizedFramePlacement(120, 200, 672, 240, 200);
+  const stretchedFrame = getNormalizedFramePlacement(140, 230, 672, 240, 200);
+
+  assert.equal(referenceFrame.height, 240);
+  assert.equal(stretchedFrame.height, 276);
+  assert.equal(referenceFrame.y + referenceFrame.height, 240);
+  assert.equal(stretchedFrame.y + stretchedFrame.height, 240);
+  assert.equal(referenceFrame.x, 264);
+  assert.equal(stretchedFrame.x, 252);
 });
 
 test('canvas backing dimensions track CSS size at standard and Retina pixel ratios', () => {

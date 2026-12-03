@@ -15,6 +15,7 @@ type PetCanvasProps = {
 const DISPLAY_SIZE = 100;
 const SPRITE_WIDTH = 672;
 const SPRITE_HEIGHT = 240;
+const BOUNDS_ALPHA_THRESHOLD = 16;
 
 function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElement[] {
   const width = image.naturalWidth;
@@ -30,7 +31,7 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
   const pixels = context.getImageData(0, 0, width, height);
   const { data } = pixels;
 
-  return Array.from({ length: count }, (_, frame) => {
+  const bounds = Array.from({ length: count }, (_, frame) => {
     const left = Math.floor(frame * cellWidth);
     const right = Math.floor((frame + 1) * cellWidth);
     let minX = right;
@@ -39,7 +40,10 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
     let maxY = 0;
     for (let y = 0; y < height; y++) {
       for (let x = left; x < right; x++) {
-        if (data[(y * width + x) * 4 + 3] > 0) {
+        // Ignore nearly transparent fringe pixels when measuring the pose.
+        // They can sit far outside the painted cat and shrink the normalized
+        // walk/run sprite even though they are effectively invisible.
+        if (data[(y * width + x) * 4 + 3] > BOUNDS_ALPHA_THRESHOLD) {
           minX = Math.min(minX, x);
           maxX = Math.max(maxX, x);
           minY = Math.min(minY, y);
@@ -47,14 +51,28 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
         }
       }
     }
+    return { minX, minY, maxX, maxY };
+  });
+  const visibleHeights = bounds.filter(({ minX, maxX, minY, maxY }) => minX <= maxX && minY <= maxY)
+    .map(({ minY, maxY }) => maxY - minY + 1).sort((a, b) => a - b);
+  // Calibrate each animation's authored drawing scale against its typical
+  // character height. Per-frame height changes remain intact as pose motion.
+  const middle = Math.floor(visibleHeights.length / 2);
+  const referenceHeight = visibleHeights.length % 2
+    ? visibleHeights[middle]
+    : (visibleHeights[middle - 1] + visibleHeights[middle]) / 2;
+  const safeReferenceHeight = referenceHeight || height;
+
+  return bounds.map(({ minX, minY, maxX, maxY }) => {
     const canvas = document.createElement('canvas');
     canvas.width = SPRITE_WIDTH;
     canvas.height = SPRITE_HEIGHT;
-    if (minX <= maxX) {
+    if (minX <= maxX && minY <= maxY) {
       const frameWidth = maxX - minX + 1;
       const frameHeight = maxY - minY + 1;
-      // Keep pose scale consistent and align the feet to the shared baseline.
-      const placement = getNormalizedFramePlacement(frameWidth, frameHeight, SPRITE_WIDTH, SPRITE_HEIGHT);
+      // Match the animation's median character scale while preserving natural
+      // frame-to-frame squash, stretch, and silhouette changes.
+      const placement = getNormalizedFramePlacement(frameWidth, frameHeight, SPRITE_WIDTH, SPRITE_HEIGHT, safeReferenceHeight);
       const frameContext = canvas.getContext('2d');
       if (frameContext) {
         frameContext.imageSmoothingEnabled = true;
@@ -189,9 +207,12 @@ export default function PetCanvas({ motion, speed, size, flip, paused }: PetCanv
     };
   }, [motion, speed, flip, shouldPause]);
 
+  const motionScale = motion === 'walk' || motion === 'run' ? 1.08 : 1;
   const canvasStyle = {
-    '--pet-display-width': `${DISPLAY_SIZE * 2.8 * size}px`,
-    '--pet-display-height': `${DISPLAY_SIZE * size}px`,
+    // The locomotion sprites have much slimmer silhouettes than idle poses.
+    // Enlarge the whole frame slightly so they read at the same visual scale.
+    '--pet-display-width': `${DISPLAY_SIZE * 2.8 * size * motionScale}px`,
+    '--pet-display-height': `${DISPLAY_SIZE * size * motionScale}px`,
   } as CSSProperties;
   return <canvas ref={canvasRef} className="pet-canvas" width={SPRITE_WIDTH} height={SPRITE_HEIGHT} style={canvasStyle} />;
 }

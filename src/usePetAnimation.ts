@@ -13,9 +13,11 @@ export default function usePetAnimation({ behavior, sleepAfter, speed, paused }:
   const [motion, setMotion] = useState<Motion>('idle');
   const lastActivity = useRef(Date.now());
   const motionRef = useRef(motion);
+  const automaticMotion = useRef<Motion | null>(null);
   motionRef.current = motion;
 
   const setPose = useCallback((next: Motion) => {
+    automaticMotion.current = null;
     lastActivity.current = Date.now();
     setMotion(next);
   }, []);
@@ -23,6 +25,7 @@ export default function usePetAnimation({ behavior, sleepAfter, speed, paused }:
   // Autonomous pose changes must not count as user activity. Keeping them on
   // the same motion state avoids competing animation owners.
   const setAutomaticPose = useCallback((next: Motion) => {
+    automaticMotion.current = next;
     setMotion(next);
   }, []);
 
@@ -53,7 +56,7 @@ export default function usePetAnimation({ behavior, sleepAfter, speed, paused }:
 
   useEffect(() => {
     if (paused) return;
-    return scheduleMotionTransition(motion, speed, setMotion);
+    return scheduleMotionTransition(motion, speed, setMotion, window.setTimeout.bind(window), window.clearTimeout.bind(window), automaticMotion.current === motion);
   }, [motion, paused, speed]);
 
   return { motion, setPose, setAutomaticPose, recordActivity, playRandom, toggleSleep };

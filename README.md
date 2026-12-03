@@ -30,7 +30,7 @@ The app and DMG are written under `src-tauri/target/release/bundle/`. For distri
 
 ## Runtime and performance
 
-- Sprite frames are cached in a fixed 672 × 240 pixel canvas. Frames are normalized by height and bottom-aligned to share character scale and foot baseline while leaving room for wide walking and running poses.
+- Sprite frames are cached in a fixed 672 × 240 pixel canvas. Frame bounds ignore nearly transparent fringe pixels, then normalize to each animation's median visible height and align to a shared foot baseline. Walk and run receive a slight extra display scale to offset their narrower silhouettes.
 - The visible canvas keeps its CSS dimensions as the layout source of truth and resizes its backing store to CSS size × device-pixel ratio, including Retina displays. Sprite drawing uses the fixed 672 × 240 coordinate space with high-quality image smoothing.
 - A single canvas displays one active pose. Changing poses resets its frame clock and replaces the previous frame, keeping the character centered without sprite overlap.
 - Canvas updates follow the active animation's frame rate and speed setting. Rendering pauses while the webview is hidden and while the settings panel or context menu is open.
