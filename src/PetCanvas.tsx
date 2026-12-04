@@ -31,6 +31,70 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
   const pixels = context.getImageData(0, 0, width, height);
   const { data } = pixels;
 
+  // A few authored strips place adjacent poses close enough that a frame cell
+  // contains a detached tail/body fragment from its neighbor. Remove only
+  // secondary connected shapes that touch a cell's vertical edge; keep the
+  // main pose and interior accents such as sleep marks and paw sparks.
+  for (let frame = 0; frame < count; frame++) {
+    const left = Math.floor(frame * cellWidth);
+    const right = Math.floor((frame + 1) * cellWidth);
+    const cellWidthPx = right - left;
+    const visited = new Uint8Array(cellWidthPx * height);
+    const queue = new Int32Array(cellWidthPx * height);
+    const components: { pixels: number[]; touchesEdge: boolean }[] = [];
+
+    for (let localY = 0; localY < height; localY++) {
+      for (let localX = 0; localX < cellWidthPx; localX++) {
+        const seed = localY * cellWidthPx + localX;
+        const sourceIndex = (localY * width + left + localX) * 4;
+        if (visited[seed] || data[sourceIndex + 3] <= BOUNDS_ALPHA_THRESHOLD) continue;
+
+        let head = 0;
+        let tail = 0;
+        let touchesEdge = false;
+        const componentPixels: number[] = [];
+        visited[seed] = 1;
+        queue[tail++] = seed;
+        while (head < tail) {
+          const pixel = queue[head++];
+          const x = pixel % cellWidthPx;
+          const y = Math.floor(pixel / cellWidthPx);
+          componentPixels.push(pixel);
+          if (x === 0 || x === cellWidthPx - 1) touchesEdge = true;
+
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nextX = x + dx;
+              const nextY = y + dy;
+              if (nextX < 0 || nextX >= cellWidthPx || nextY < 0 || nextY >= height) continue;
+              const next = nextY * cellWidthPx + nextX;
+              const nextIndex = (nextY * width + left + nextX) * 4;
+              if (visited[next] || data[nextIndex + 3] <= BOUNDS_ALPHA_THRESHOLD) continue;
+              visited[next] = 1;
+              queue[tail++] = next;
+            }
+          }
+        }
+        components.push({ pixels: componentPixels, touchesEdge });
+      }
+    }
+
+    let mainComponent = 0;
+    for (let i = 1; i < components.length; i++) {
+      if (components[i].pixels.length > components[mainComponent].pixels.length) mainComponent = i;
+    }
+    for (let i = 0; i < components.length; i++) {
+      if (i === mainComponent || !components[i].touchesEdge) continue;
+      for (const pixel of components[i].pixels) {
+        const x = pixel % cellWidthPx;
+        const y = Math.floor(pixel / cellWidthPx);
+        data[(y * width + left + x) * 4 + 3] = 0;
+      }
+    }
+  }
+  context.putImageData(pixels, 0, 0);
+
   const bounds = Array.from({ length: count }, (_, frame) => {
     const left = Math.floor(frame * cellWidth);
     const right = Math.floor((frame + 1) * cellWidth);
@@ -55,12 +119,10 @@ function prepareFrames(image: HTMLImageElement, count: number): HTMLCanvasElemen
   });
   const visibleHeights = bounds.filter(({ minX, maxX, minY, maxY }) => minX <= maxX && minY <= maxY)
     .map(({ minY, maxY }) => maxY - minY + 1).sort((a, b) => a - b);
-  // Calibrate each animation's authored drawing scale against its typical
-  // character height. Per-frame height changes remain intact as pose motion.
-  const middle = Math.floor(visibleHeights.length / 2);
-  const referenceHeight = visibleHeights.length % 2
-    ? visibleHeights[middle]
-    : (visibleHeights[middle - 1] + visibleHeights[middle]) / 2;
+  // Fit the tallest pose so every frame, including upright-to-sleep
+  // transitions, stays inside the fixed-height canvas. Median sizing clipped
+  // tall frames such as the first sleep pose at the top edge.
+  const referenceHeight = Math.max(...visibleHeights);
   const safeReferenceHeight = referenceHeight || height;
 
   return bounds.map(({ minX, minY, maxX, maxY }) => {

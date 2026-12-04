@@ -4,7 +4,9 @@
   "status": "processed_assets_verified",
   "notes": [
     "Authored strips are in assets/animations; run.png was regenerated for Phase 9 and exported at 4344 x 1448. Processed RGBA copies are in public/assets/animations and are loaded by the app.",
-    "Connected bright neutral background pixels are removed by scripts/process-sprites.swift; red and yellow fringe pixels are also cleared from run.png while preserving enclosed light fur and existing alpha.",
+    "Connected bright neutral background pixels are removed by scripts/process-sprites.swift; red and yellow fringe pixels are cleared from walk.png and run.png while preserving enclosed light fur and existing alpha.",
+    "The renderer removes detached secondary shapes that touch frame-cell edges, preventing neighboring-pose fragments from appearing in the frame while preserving interior accents.",
+    "Frame scale is based on the tallest pose in each strip so no pose is clipped by the 672 x 240 render canvas.",
     "The processing command validates visible content and transparent horizontal edges in every configured frame.",
     "Frame counts remain the authored estimates in this metadata; the source strips have mixed exact and half-pixel frame widths."
   ],

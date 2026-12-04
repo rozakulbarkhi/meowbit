@@ -48,7 +48,7 @@ func process(_ source: URL, destination: URL, frameCount: Int) throws -> (Int, [
   }
   let pixelCount = width * height
   var removedHaloPixels = 0
-  if source.lastPathComponent == "run.png" {
+  if source.lastPathComponent == "run.png" || source.lastPathComponent == "walk.png" {
     for pixel in 0..<pixelCount {
       let offset = pixel * 4
       let alpha = Int(pixels[offset + 3])
@@ -58,7 +58,7 @@ func process(_ source: URL, destination: URL, frameCount: Int) throws -> (Int, [
       let blue = min(255, Int(pixels[offset + 2]) * 255 / divisor)
       let redFringe = red > 140 && green < 105 && blue < 120 && red > green * 3 / 2 && red > blue * 7 / 5
       let yellowFringe = red > 180 && green > 140 && blue < 100 && green > blue * 3 / 2
-      if alpha > 16 && (redFringe || yellowFringe) {
+      if alpha > 0 && (redFringe || yellowFringe) {
         pixels[offset] = 0; pixels[offset + 1] = 0; pixels[offset + 2] = 0; pixels[offset + 3] = 0
         removedHaloPixels += 1
       }
