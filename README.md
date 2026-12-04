@@ -25,7 +25,7 @@ The app and DMG are written under `src-tauri/target/release/bundle/`. For distri
 - Hover near the top of the pet for quick settings and a flip control.
 - The cat defaults to 100 px; settings scale it from 65% to 130%, alongside animation speed, random behavior, inactivity sleep, always-on-top, and launch at login. Preferences are saved locally; launch-at-login follows the macOS login item setting.
 - The pet's saved window position is restored within a connected display's work area. If a display was disconnected, Meowbit moves the window to the nearest available display. Work areas use physical coordinates, including negative origins for displays left of or above the primary display.
-- When unpaused and outside settings or menus, the pet wanders along the bottom of its current display, alternating between short walks and idle, sitting, or sleeping breaks. Dragging temporarily pauses wandering; the speed setting controls its walking pace.
+- When unpaused and outside settings or menus, the pet wanders along the bottom of its current display, randomly using walk, run, and jump animations while moving, with idle, sitting, or sleeping breaks between trips. Picking the pet up to drag it also triggers a jump; dragging temporarily pauses wandering. The speed setting controls its movement pace.
 - Manual animation choices temporarily pause autonomous wandering; manually putting the pet to sleep keeps wandering paused until it is woken. Automatic pose changes share the same animation state as manual poses and do not reset the inactivity sleep timer.
 
 ## Runtime and performance
@@ -50,7 +50,7 @@ npm test
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-`npm test` covers animation metadata, motion durations, run looping and return to idle, inactivity sleep thresholds, finite-motion timer firing and cleanup, normalized frame placement, canvas backing dimensions at standard and Retina pixel ratios, random motion selection, pose replacement and fallback, frame timing, single-canvas clearing and alignment, autonomous movement polling cadence, settings parsing, saved-position display-boundary logic, error-report formatting and global handler cleanup, and CSP restrictions. The Rust workspace currently has no Rust test cases. Run `npm run tauri build` to build the macOS `.app` and DMG.
+`npm test` covers animation metadata, motion durations, random autonomous walk/run/jump selection, drag-jump frames and return to idle, inactivity sleep thresholds, finite-motion timer firing and cleanup, normalized frame placement, canvas backing dimensions at standard and Retina pixel ratios, random motion selection, pose replacement and fallback, frame timing, single-canvas clearing and alignment, autonomous movement polling cadence, settings parsing, saved-position display-boundary logic, error-report formatting and global handler cleanup, and CSP restrictions. The Rust workspace currently has no Rust test cases. Run `npm run tauri build` to build the macOS `.app` and DMG.
 
 Sprite source strips are in `assets/animations/`; `run.png` was regenerated and exported at twice its previous dimensions. Run `npm run assets:process` on macOS to regenerate the transparent RGBA strips in `public/assets/animations/`; this command also validates all 62 configured frames. The Canvas renderer loads those processed strips and crops each frame to its visible pixels. See [assets/README.md](assets/README.md) for the pipeline details.
 

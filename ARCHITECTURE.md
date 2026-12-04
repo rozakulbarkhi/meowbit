@@ -5,7 +5,7 @@ Meowbit is a single-window macOS desktop pet. The frontend is a React/TypeScript
 ## Runtime map
 
 - `src/main.tsx` installs global JavaScript error and unhandled-rejection reporting, then mounts `App`.
-- `src/App.tsx` coordinates settings, context menu, dragging, display-boundary correction, autonomous window movement, and native APIs. Window operations go through `@tauri-apps/api/window`; launch-at-login goes through the autostart plugin.
+- `src/App.tsx` coordinates settings, context menu, dragging, display-boundary correction, autonomous window movement with randomized walk, run, and jump poses, and native APIs. Window operations go through `@tauri-apps/api/window`; launch-at-login goes through the autostart plugin.
 - `src/usePetAnimation.ts` owns the pet's current pose and activity/sleep timing. `src/autonomousMovement.ts` and `src/movementTiming.ts` hold movement calculations separate from React effects.
 - `src/PetCanvas.tsx` loads processed sprite strips, analyzes visible frame bounds once, prepares normalized frames, and draws the active pose to the visible canvas. `src/animationLogic.ts` contains frame selection and drawing calculations.
 - `src/settings.ts` parses persisted settings and clamps saved window positions to current display work areas.

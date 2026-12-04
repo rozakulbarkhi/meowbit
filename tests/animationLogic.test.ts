@@ -31,13 +31,22 @@ test('finite motions return to idle after their configured duration', () => {
   assert.equal(getMotionDuration('run', 0.7), 2600);
 });
 
-test('autonomous walking does not time out to idle while movement is still active', () => {
-  let transitioned = false;
-  const schedule = () => { transitioned = true; return 1; };
-  const cleanup = scheduleMotionTransition('walk', 1, () => { transitioned = true; }, schedule, () => {}, true);
+test('autonomous movement poses do not time out while movement is still active', () => {
+  for (const motion of ['walk', 'run', 'jump'] as const) {
+    let transitioned = false;
+    const schedule = () => { transitioned = true; return 1; };
+    const cleanup = scheduleMotionTransition(motion, 1, () => { transitioned = true; }, schedule, () => {}, true);
 
-  assert.equal(transitioned, false);
-  cleanup();
+    assert.equal(transitioned, false, `${motion} should stay active during movement`);
+    cleanup();
+  }
+});
+
+test('a drag jump plays once and then returns to idle', () => {
+  const jumpTransition = getMotionTransition('jump', 1);
+  assert.deepEqual(jumpTransition, { durationMs: 8 / 11 * 1000, nextMotion: 'idle' });
+  assert.equal(getAnimationFrameIndex(0, 'jump', 1, animations.jump.frames), 0);
+  assert.equal(getAnimationFrameIndex(jumpTransition!.durationMs, 'jump', 1, animations.jump.frames), 7);
 });
 
 test('run loops cleanly and its timed transition returns to idle', () => {

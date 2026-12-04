@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chooseWalkTarget, getWalkStep } from '../src/autonomousMovement.ts';
+import { chooseWalkTarget, getRandomMovementMotion, getWalkStep } from '../src/autonomousMovement.ts';
+
+test('movement poses are selected across walk, run, and jump', () => {
+  assert.equal(getRandomMovementMotion(0), 'walk');
+  assert.equal(getRandomMovementMotion(0.34), 'run');
+  assert.equal(getRandomMovementMotion(0.67), 'jump');
+  assert.equal(getRandomMovementMotion(-1), 'walk');
+  assert.equal(getRandomMovementMotion(1), 'jump');
+});
 
 test('walk targets stay within the display bounds, including negative origins', () => {
   assert.equal(chooseWalkTarget(-1920, -280, () => 0), -1920);

@@ -3,7 +3,7 @@ import { availableMonitors, getCurrentWindow, LogicalSize, PhysicalPosition } fr
 import { enable as enableAutostart, disable as disableAutostart, isEnabled as isAutostartEnabled } from '@tauri-apps/plugin-autostart';
 import PetCanvas from './PetCanvas';
 import usePetAnimation from './usePetAnimation';
-import { chooseWalkTarget, getWalkStep } from './autonomousMovement';
+import { chooseWalkTarget, getRandomMovementMotion, getWalkStep } from './autonomousMovement';
 import { getMovementPollDelay } from './movementTiming';
 import { clampPositionToDisplays, defaultSettings, parsePosition, parseSettings, type Settings } from './settings';
 import { reportError } from './errorReporting';
@@ -129,12 +129,14 @@ export default function App() {
   }, [savePosition]);
 
   // Move the native window along the bottom of its current monitor. Position is
-  // advanced in small steps, so walk frames follow the actual window motion.
+  // advanced in small steps, so movement poses follow the actual window motion.
   useEffect(() => {
     let cancelled = false;
     let timer = 0;
     let phase: 'moving' | 'resting' = 'resting';
     let targetX = 0;
+    let movementMotion: 'walk' | 'run' | 'jump' = 'walk';
+    let jumpEndsAt = 0;
     let lastTime = performance.now();
     let phaseEndsAt = lastTime + 1800;
     const chooseRest = () => {
@@ -165,10 +167,17 @@ export default function App() {
           if (phase === 'resting' && now >= phaseEndsAt) {
             phase = 'moving';
             targetX = chooseWalkTarget(minX, maxX);
-            setAutomaticPose('walk');
+            movementMotion = getRandomMovementMotion();
+            jumpEndsAt = movementMotion === 'jump' ? now + 8 / 11 * 1000 / settings.speed : 0;
+            setAutomaticPose(movementMotion);
             setFlip(targetX < position.x);
           }
           if (phase === 'moving') {
+            if (movementMotion === 'jump' && now >= jumpEndsAt) {
+              movementMotion = getRandomMovementMotion();
+              jumpEndsAt = movementMotion === 'jump' ? now + 8 / 11 * 1000 / settings.speed : 0;
+              setAutomaticPose(movementMotion);
+            }
             const step = getWalkStep(position.x, targetX, minX, maxX, settings.speed, dt);
             const remaining = step.remaining;
             if (Math.abs(remaining) < 3) chooseRest();
@@ -211,6 +220,8 @@ export default function App() {
     if (!down.current || down.current.moved) return;
     if (Math.hypot(event.clientX - down.current.x, event.clientY - down.current.y) > 6) {
       down.current.moved = true; recordActivity();
+      // Give the pet a quick jump as the user picks it up to drag it.
+      setManualPose('jump');
       draggingUntil.current = Date.now() + 700;
       try { await petWindow.startDragging(); } catch (error) { reportError('window-drag', error); }
     }
