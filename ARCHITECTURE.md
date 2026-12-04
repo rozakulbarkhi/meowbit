@@ -11,6 +11,12 @@ Meowbit is a single-window macOS desktop pet. The frontend is a React/TypeScript
 - `src/settings.ts` parses persisted settings and clamps saved window positions to current display work areas.
 - `src-tauri/src/lib.rs` initializes the autostart plugin and applies macOS-specific window setup. `src-tauri/capabilities/default.json` limits frontend permissions to the operations the pet uses.
 
+## macOS Spaces and fullscreen
+
+Meowbit uses one Tauri window labeled `main`. On macOS, startup converts that existing window in place to a nonactivating utility `NSPanel`; it does not create another webview or pet window. The panel preserves the window's style and uses collection behavior flags `CanJoinAllSpaces` and `CanJoinAllApplications` so it can join regular Spaces and eligible fullscreen Spaces belonging to other apps. To stay above another app's fullscreen Space, the panel uses window level 5, slightly above Tauri's normal floating level. Cross-app collection opts the panel out of Stage Manager's window layout.
+
+The panel is configured before it is shown. Space changes leave the same native panel and webview alive, so animation and movement state continue. Meowbit does not create a copy for each physical display: it remains one window on its current display, with the existing position and display-boundary handling.
+
 ## Asset and rendering flow
 
 Authored strips in `assets/animations/` are processed into transparent RGBA strips in `public/assets/animations/` by `scripts/process-sprites.swift`. The frontend loads one strip per motion, crops each frame using pixels with alpha above 16 so faint fringe pixels do not shrink the character, and normalizes against that animation's median visible height. Frames are bottom-aligned in a shared 672 × 240 canvas; walk and run get a small additional display scale because their silhouettes are narrower. A single visible canvas draws one prepared frame at a time and adjusts its backing resolution for the display's device-pixel ratio.
