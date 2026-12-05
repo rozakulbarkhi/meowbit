@@ -67,6 +67,9 @@ export function getActiveMotion(motion: Motion, frames: Partial<Record<Motion, r
 }
 
 export function getAnimationFrameIndex(elapsedMs: number, motion: Motion, speed: number, frameCount: number): number {
+  // Sleep is a held pose: the sprite strip may contain subtle breathing or
+  // transition frames, but the pet should stay visually still while asleep.
+  if (motion === 'sleep') return 0;
   const frame = Math.floor((elapsedMs / 1000) * animations[motion].fps * speed);
   return animations[motion].loops ? frame % frameCount : Math.min(frame, frameCount - 1);
 }

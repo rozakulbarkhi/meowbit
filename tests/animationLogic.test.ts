@@ -177,6 +177,7 @@ test('each pose starts on its first frame and finite poses hold their last frame
   assert.equal(getAnimationFrameIndex(0, 'jump', 1, 8), 0);
   assert.equal(getAnimationFrameIndex(100_000, 'jump', 1, 8), 7);
   assert.equal(getAnimationFrameIndex(800, 'walk', 1, 8), 0);
+  assert.equal(getAnimationFrameIndex(10_000, 'sleep', 1, 8), 0);
 });
 
 test('pose drawing clears the canvas and uses one stable centered frame box', () => {
