@@ -15,7 +15,7 @@ To create a macOS app bundle and DMG:
 npm run tauri build
 ```
 
-The app and DMG are written under `src-tauri/target/release/bundle/`. For distribution outside a local development environment, configure a Developer ID signing identity and Apple notarization credentials before building. A local build without those credentials is not notarized and may be blocked by Gatekeeper on another Mac.
+The app and DMG are written under `src-tauri/target/release/bundle/`. On macOS, the project builds the `.app` with Tauri and creates the DMG directly from a staging folder with `hdiutil`, avoiding Tauri's temporary mounted-image step. The DMG contains the app and an Applications shortcut. For distribution outside a local development environment, configure a Developer ID signing identity and Apple notarization credentials before building. A local build without those credentials is not notarized and may be blocked by Gatekeeper on another Mac.
 
 ## Pet controls
 

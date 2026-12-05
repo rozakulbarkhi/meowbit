@@ -8,7 +8,7 @@
     "assets:process": "swift -module-cache-path /private/tmp/meowbit-module-cache scripts/process-sprites.swift",
     "build": "npm run assets:process && tsc -b && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "tauri": "tauri"
+    "tauri": "node scripts/tauri.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.8.0",
