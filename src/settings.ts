@@ -49,7 +49,8 @@ export const defaultSettings: Settings = {
   alwaysOnTop: true,
   behavior: 3,
   sleepAfter: 20,
-  login: false,
+  // Enable launch at login on first run so Meowbit returns after a restart.
+  login: true,
 };
 
 export function parseSettings(raw: string | null): Settings {

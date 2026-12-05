@@ -10,6 +10,7 @@ import { reportError } from './errorReporting';
 
 type Menu = { x: number; y: number } | null;
 const petWindow = getCurrentWindow();
+const autostartMigrationKey = 'mewbit-autostart-initialized';
 
 async function fitWindowToDisplay(position?: { x: number; y: number }) {
   try {
@@ -121,8 +122,22 @@ export default function App() {
           const previousUnlisten = unlisten;
           unlisten = () => { previousUnlisten?.(); stopResizing(); };
         }
-        const enabled = await isAutostartEnabled();
-        if (!cancelled) setSettings((s) => ({ ...s, login: enabled }));
+        try {
+          let enabled = await isAutostartEnabled();
+          // Enable by default on first run and migrate existing installs once.
+          // After that, the OS login item is the source of truth and users can
+          // turn it off without the next launch switching it back on.
+          const migrated = localStorage.getItem(autostartMigrationKey) === 'true';
+          if (!enabled && (!migrated || settings.login)) {
+            await enableAutostart();
+            enabled = true;
+          }
+          localStorage.setItem(autostartMigrationKey, 'true');
+          if (!cancelled) setSettings((s) => ({ ...s, login: enabled }));
+        } catch (error) {
+          reportError('autostart-initialization', error);
+          if (!cancelled) setLoginError(true);
+        }
       } catch (error) { reportError('native-initialization', error); }
     })();
     return () => { cancelled = true; window.clearTimeout(boundaryTimer); unlisten?.(); };
@@ -252,6 +267,7 @@ export default function App() {
     const next = !settings.login;
     try {
       if (next) await enableAutostart(); else await disableAutostart();
+      localStorage.setItem(autostartMigrationKey, 'true');
       setLoginError(false);
       update('login', next);
     } catch (error) {
@@ -273,7 +289,7 @@ export default function App() {
       <label className="setting"><span>Random antics <b>{settings.behavior}/5</b></span><input type="range" min="1" max="5" step="1" value={settings.behavior} onChange={(e) => update('behavior', Number(e.target.value))} /></label>
       <label className="setting"><span>Sleep after <b>{settings.sleepAfter ? `${settings.sleepAfter} min` : 'Never'}</b></span><input type="range" min="0" max="60" step="5" value={settings.sleepAfter} onChange={(e) => update('sleepAfter', Number(e.target.value))} /></label>
       <div className="toggle-row"><span>Always on top</span><button className={`switch ${settings.alwaysOnTop ? 'on' : ''}`} onClick={() => update('alwaysOnTop', !settings.alwaysOnTop)} aria-label="Toggle always on top"><i /></button></div>
-      <div className="toggle-row"><span>Launch at login</span><button className={`switch ${settings.login ? 'on' : ''}`} onClick={() => void toggleAutostart()} aria-label="Toggle launch at login"><i /></button></div>
+      <div className="toggle-row"><span>Open after restart</span><button className={`switch ${settings.login ? 'on' : ''}`} onClick={() => void toggleAutostart()} aria-label="Toggle open after restart"><i /></button></div>
       <footer className={loginError ? 'setting-error' : ''}><span className="status-dot" />{loginError ? 'Could not update launch at login.' : 'Your preferences are saved automatically.'}</footer>
     </section>}
     {menu && <>
