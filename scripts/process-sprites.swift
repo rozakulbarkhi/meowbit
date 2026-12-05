@@ -48,7 +48,7 @@ func process(_ source: URL, destination: URL, frameCount: Int) throws -> (Int, [
   }
   let pixelCount = width * height
   var removedHaloPixels = 0
-  if source.lastPathComponent == "run.png" || source.lastPathComponent == "walk.png" {
+  if ["run.png", "walk.png", "idle_fidget.png", "look_around.png"].contains(source.lastPathComponent) {
     for pixel in 0..<pixelCount {
       let offset = pixel * 4
       let alpha = Int(pixels[offset + 3])

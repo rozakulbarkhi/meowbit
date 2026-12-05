@@ -1,7 +1,8 @@
 import { animations, type Motion } from './animations.ts';
 
-const randomIdleMotions: Motion[] = ['stretch', 'play_paws', 'jump'];
+const randomIdleMotions: Motion[] = ['look_around', 'stretch', 'play_paws'];
 const playableMotions: Motion[] = ['jump', 'play_paws', 'stretch', 'sit', 'walk', 'run'];
+const idleFidgetChance = 0.18;
 
 export function getMotionDuration(motion: Motion, speed: number): number | null {
   if (motion === 'sit' || (animations[motion].loops && motion !== 'walk' && motion !== 'run')) return null;
@@ -44,6 +45,13 @@ export function scheduleMotionTransition(
 
 export function shouldPlayRandomIdle(behavior: number, random: number): boolean {
   return random < 0.025 * behavior / 3;
+}
+
+export function getAutonomousIdleMotion(triggerRandom: number, behavior: number, motionRandom: number): Motion | null {
+  const trigger = Math.min(1 - Number.EPSILON, Math.max(0, triggerRandom));
+  if (trigger < idleFidgetChance) return 'idle_fidget';
+  const majorMotionRandom = (trigger - idleFidgetChance) / (1 - idleFidgetChance);
+  return shouldPlayRandomIdle(behavior, majorMotionRandom) ? getRandomIdleMotion(motionRandom) : null;
 }
 
 export function getRandomIdleMotion(random: number): Motion {

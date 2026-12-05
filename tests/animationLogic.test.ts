@@ -9,6 +9,7 @@ import {
   getMotionDuration,
   getMotionTransition,
   getNormalizedFramePlacement,
+  getAutonomousIdleMotion,
   getRandomIdleMotion,
   getRandomPlayableMotion,
   renderPoseFrame,
@@ -151,10 +152,17 @@ test('random idle antics follow the behavior setting threshold', () => {
   assert.equal(shouldPlayRandomIdle(5, 0.042), false);
 });
 
+test('idle selects subtle fidgets more often than larger actions at varied checks', () => {
+  assert.equal(getAutonomousIdleMotion(0.1, 3, 0), 'idle_fidget');
+  assert.equal(getAutonomousIdleMotion(0.19, 3, 0), 'look_around');
+  assert.equal(getAutonomousIdleMotion(0.5, 3, 0.5), null);
+  assert.equal(getAutonomousIdleMotion(0.99, 3, 0.5), null);
+});
+
 test('random motion selection maps samples to the expected choices', () => {
-  assert.equal(getRandomIdleMotion(0), 'stretch');
-  assert.equal(getRandomIdleMotion(0.5), 'play_paws');
-  assert.equal(getRandomIdleMotion(0.99), 'jump');
+  assert.equal(getRandomIdleMotion(0), 'look_around');
+  assert.equal(getRandomIdleMotion(0.5), 'stretch');
+  assert.equal(getRandomIdleMotion(0.99), 'play_paws');
   assert.equal(getRandomPlayableMotion(0), 'jump');
   assert.equal(getRandomPlayableMotion(0.99), 'run');
 });

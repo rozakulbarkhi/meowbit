@@ -1,4 +1,4 @@
-export const MOTIONS = ['idle', 'walk', 'run', 'sit', 'sleep', 'jump', 'play_paws', 'stretch'] as const;
+export const MOTIONS = ['idle', 'idle_fidget', 'look_around', 'walk', 'run', 'sit', 'sleep', 'jump', 'play_paws', 'stretch'] as const;
 
 export type Motion = (typeof MOTIONS)[number];
 
@@ -8,9 +8,11 @@ type AnimationMetadata = {
   loops: boolean;
 };
 
-// These values preserve the frame slicing and playback behavior already used by the app.
+// Authored strip frame counts and playback rates used by the canvas renderer.
 export const animations = {
   idle: { frames: 6, fps: 4, loops: true },
+  idle_fidget: { frames: 8, fps: 6, loops: false },
+  look_around: { frames: 8, fps: 5, loops: false },
   walk: { frames: 8, fps: 10, loops: true },
   run: { frames: 8, fps: 13, loops: true },
   sit: { frames: 8, fps: 5, loops: false },

@@ -3,7 +3,7 @@ import { availableMonitors, getCurrentWindow, LogicalSize, PhysicalPosition } fr
 import { enable as enableAutostart, disable as disableAutostart, isEnabled as isAutostartEnabled } from '@tauri-apps/plugin-autostart';
 import PetCanvas from './PetCanvas';
 import usePetAnimation from './usePetAnimation';
-import { chooseWalkTarget, getRandomMovementMotion, getWalkStep } from './autonomousMovement';
+import { chooseWalkTarget, getLocomotionMotion, getWalkStep, shouldJumpDuringTrip } from './autonomousMovement';
 import { getMovementPollDelay } from './movementTiming';
 import { clampPositionToDisplays, defaultSettings, parsePosition, parseSettings, type Settings } from './settings';
 import { reportError } from './errorReporting';
@@ -135,9 +135,13 @@ export default function App() {
     let timer = 0;
     let phase: 'moving' | 'resting' = 'resting';
     let targetX = 0;
-    let movementMotion: 'walk' | 'run' | 'jump' = 'walk';
+    let locomotionMotion: 'walk' | 'run' = 'walk';
+    let displayedMovementMotion: 'walk' | 'run' | 'jump' = 'walk';
     let jumpEndsAt = 0;
+    let jumpAt = 0;
+    let jumpPending = false;
     let lastTime = performance.now();
+    let movementStartedAt = lastTime;
     let phaseEndsAt = lastTime + 1800;
     const chooseRest = () => {
       const choices: Array<'idle' | 'sit' | 'sleep'> = ['idle', 'idle', 'sit', 'sleep'];
@@ -167,18 +171,36 @@ export default function App() {
           if (phase === 'resting' && now >= phaseEndsAt) {
             phase = 'moving';
             targetX = chooseWalkTarget(minX, maxX);
-            movementMotion = getRandomMovementMotion();
-            jumpEndsAt = movementMotion === 'jump' ? now + 8 / 11 * 1000 / settings.speed : 0;
-            setAutomaticPose(movementMotion);
+            movementStartedAt = now;
+            locomotionMotion = 'walk';
+            displayedMovementMotion = 'walk';
+            jumpPending = shouldJumpDuringTrip();
+            jumpAt = jumpPending ? now + 2500 + Math.random() * 4000 : 0;
+            jumpEndsAt = 0;
+            setAutomaticPose('walk');
             setFlip(targetX < position.x);
           }
           if (phase === 'moving') {
-            if (movementMotion === 'jump' && now >= jumpEndsAt) {
-              movementMotion = getRandomMovementMotion();
-              jumpEndsAt = movementMotion === 'jump' ? now + 8 / 11 * 1000 / settings.speed : 0;
-              setAutomaticPose(movementMotion);
+            locomotionMotion = getLocomotionMotion(
+              Math.abs(targetX - position.x),
+              now - movementStartedAt,
+              area.width * 0.3,
+            );
+            if (jumpPending && now >= jumpAt) {
+              jumpPending = false;
+              jumpEndsAt = now + 8 / 11 * 1000 / settings.speed;
+              displayedMovementMotion = 'jump';
+              setAutomaticPose('jump');
+            } else if (jumpEndsAt > 0 && now >= jumpEndsAt) {
+              jumpEndsAt = 0;
+              displayedMovementMotion = locomotionMotion;
+              setAutomaticPose(locomotionMotion);
+            } else if (jumpEndsAt === 0 && displayedMovementMotion !== locomotionMotion) {
+              displayedMovementMotion = locomotionMotion;
+              setAutomaticPose(locomotionMotion);
             }
-            const step = getWalkStep(position.x, targetX, minX, maxX, settings.speed, dt);
+            const movementSpeed = settings.speed * (locomotionMotion === 'run' ? 1.5 : 1);
+            const step = getWalkStep(position.x, targetX, minX, maxX, movementSpeed, dt);
             const remaining = step.remaining;
             if (Math.abs(remaining) < 3) chooseRest();
             else {

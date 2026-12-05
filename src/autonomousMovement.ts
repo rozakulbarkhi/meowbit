@@ -1,10 +1,18 @@
 export type WalkStep = { x: number; remaining: number };
 export type MovementMotion = 'walk' | 'run' | 'jump';
 
-const movementMotions: MovementMotion[] = ['walk', 'run', 'jump'];
+export const WALKING_LEAD_IN_MS = 1500;
 
-export function getRandomMovementMotion(random = Math.random()): MovementMotion {
-  return movementMotions[Math.floor(Math.min(1 - Number.EPSILON, Math.max(0, random)) * movementMotions.length)];
+export function getLocomotionMotion(
+  distanceRemaining: number,
+  elapsedMovingMs: number,
+  runThreshold: number,
+): 'walk' | 'run' {
+  return elapsedMovingMs >= WALKING_LEAD_IN_MS && distanceRemaining > runThreshold ? 'run' : 'walk';
+}
+
+export function shouldJumpDuringTrip(random = Math.random()): boolean {
+  return Math.min(1 - Number.EPSILON, Math.max(0, random)) < 0.08;
 }
 
 export function chooseWalkTarget(minX: number, maxX: number, random = Math.random): number {

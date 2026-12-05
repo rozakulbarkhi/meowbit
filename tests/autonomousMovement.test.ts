@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chooseWalkTarget, getRandomMovementMotion, getWalkStep } from '../src/autonomousMovement.ts';
+import { chooseWalkTarget, getLocomotionMotion, getWalkStep, shouldJumpDuringTrip } from '../src/autonomousMovement.ts';
 
-test('movement poses are selected across walk, run, and jump', () => {
-  assert.equal(getRandomMovementMotion(0), 'walk');
-  assert.equal(getRandomMovementMotion(0.34), 'run');
-  assert.equal(getRandomMovementMotion(0.67), 'jump');
-  assert.equal(getRandomMovementMotion(-1), 'walk');
-  assert.equal(getRandomMovementMotion(1), 'jump');
+test('every trip starts walking and only runs after the lead-in when the destination is far', () => {
+  assert.equal(getLocomotionMotion(900, 0, 500), 'walk');
+  assert.equal(getLocomotionMotion(900, 1499, 500), 'walk');
+  assert.equal(getLocomotionMotion(900, 1500, 500), 'run');
+  assert.equal(getLocomotionMotion(500, 1800, 500), 'walk');
+  assert.equal(getLocomotionMotion(200, 1800, 500), 'walk');
+});
+
+test('a jump is an occasional separate event rather than a locomotion choice', () => {
+  assert.equal(shouldJumpDuringTrip(0.079), true);
+  assert.equal(shouldJumpDuringTrip(0.081), false);
+  assert.equal(shouldJumpDuringTrip(-1), true);
+  assert.equal(shouldJumpDuringTrip(1), false);
 });
 
 test('walk targets stay within the display bounds, including negative origins', () => {

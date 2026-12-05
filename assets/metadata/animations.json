@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "status": "processed_assets_verified",
   "notes": [
-    "Authored strips are in assets/animations; run.png was regenerated for Phase 9 and exported at 4344 x 1448. Processed RGBA copies are in public/assets/animations and are loaded by the app.",
+    "Authored strips are in assets/animations. Walk and run use regenerated gait cycles; idle_fidget and look_around add subtle idle actions. Processed RGBA copies are in public/assets/animations and are loaded by the app.",
     "Connected bright neutral background pixels are removed by scripts/process-sprites.swift; red and yellow fringe pixels are cleared from walk.png and run.png while preserving enclosed light fur and existing alpha.",
     "The renderer removes detached secondary shapes that touch frame-cell edges, preventing neighboring-pose fragments from appearing in the frame while preserving interior accents.",
     "Frame scale is based on the tallest pose in each strip so no pose is clipped by the 672 x 240 render canvas.",
@@ -31,6 +31,44 @@
       "status": "processed_rgba_strip_validated"
     },
     {
+      "name": "idle_fidget",
+      "file": "animations/idle_fidget.png",
+      "frame_count": 8,
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "source_mode": "RGBA",
+      "has_alpha_channel": true,
+      "alpha_channel_non_opaque": true,
+      "processed_mode": "RGBA",
+      "processed_alpha_non_opaque": true,
+      "background_transparency_verified": true,
+      "description": "Subtle ear, tail, and blink movement while standing",
+      "recommended_initial_fps": 6,
+      "loop": false,
+      "status": "processed_rgba_strip_validated"
+    },
+    {
+      "name": "look_around",
+      "file": "animations/look_around.png",
+      "frame_count": 8,
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "source_mode": "RGBA",
+      "has_alpha_channel": true,
+      "alpha_channel_non_opaque": true,
+      "processed_mode": "RGBA",
+      "processed_alpha_non_opaque": true,
+      "background_transparency_verified": true,
+      "description": "Curious head turn and return to side gaze",
+      "recommended_initial_fps": 5,
+      "loop": false,
+      "status": "processed_rgba_strip_validated"
+    },
+    {
       "name": "walk",
       "file": "animations/walk.png",
       "frame_count": 8,
@@ -54,8 +92,8 @@
       "file": "animations/run.png",
       "frame_count": 8,
       "source_dimensions": [
-        4344,
-        1448
+        2172,
+        724
       ],
       "source_mode": "RGBA",
       "has_alpha_channel": true,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Motion } from './animations';
-import { getInactivityMotion, getRandomIdleMotion, getRandomPlayableMotion, scheduleMotionTransition, shouldPlayRandomIdle } from './animationLogic';
+import { getAutonomousIdleMotion, getInactivityMotion, getRandomPlayableMotion, scheduleMotionTransition } from './animationLogic';
 
 type UsePetAnimationOptions = {
   behavior: number;
@@ -42,16 +42,29 @@ export default function usePetAnimation({ behavior, sleepAfter, speed, paused }:
   }, [setPose]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (paused) return;
-      const elapsed = Date.now() - lastActivity.current;
-      const inactivityMotion = getInactivityMotion(motionRef.current, elapsed, sleepAfter);
-      if (inactivityMotion) setMotion(inactivityMotion);
-      else if (motionRef.current === 'idle' && shouldPlayRandomIdle(behavior, Math.random())) {
-        setMotion(getRandomIdleMotion(Math.random()));
+    let timer = 0;
+    let live = true;
+    const schedule = () => {
+      timer = window.setTimeout(tick, 5000 + Math.random() * 7000);
+    };
+    const tick = () => {
+      if (!live) return;
+      if (!paused) {
+        const elapsed = Date.now() - lastActivity.current;
+        const inactivityMotion = getInactivityMotion(motionRef.current, elapsed, sleepAfter);
+        if (inactivityMotion) setMotion(inactivityMotion);
+        else if (motionRef.current === 'idle') {
+          const idleMotion = getAutonomousIdleMotion(Math.random(), behavior, Math.random());
+          if (idleMotion) {
+            automaticMotion.current = null;
+            setMotion(idleMotion);
+          }
+        }
       }
-    }, 4000);
-    return () => clearInterval(timer);
+      schedule();
+    };
+    schedule();
+    return () => { live = false; window.clearTimeout(timer); };
   }, [behavior, paused, sleepAfter]);
 
   useEffect(() => {
