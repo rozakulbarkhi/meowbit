@@ -44,10 +44,45 @@ pub fn run() {
 
     builder
         .setup(|app| {
+            use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, Manager};
+
+            let open_settings = MenuItem::with_id(app, "open-settings", "Settings…", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit Meowbit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open_settings, &quit])?;
+            TrayIconBuilder::new()
+                .icon(app.default_window_icon().expect("default app icon").clone())
+                .menu(&menu)
+                .show_menu_on_left_click(true)
+                .on_menu_event(|app, event| match event.id().as_ref() {
+                    "open-settings" => {
+                        if let Some(window) = app.get_webview_window("settings") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .build(app)?;
+
+            if let Some(window) = app.get_webview_window("main") {
+                window.set_ignore_cursor_events(true)?;
+            }
+
+            if let Some(settings) = app.get_webview_window("settings") {
+                let settings_clone = settings.clone();
+                settings.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = settings_clone.hide();
+                    }
+                });
+            }
+
             #[cfg(target_os = "macos")]
             {
                 use objc2_app_kit::NSWindowCollectionBehavior;
-                use tauri::{Manager, window::Color};
+                use tauri::window::Color;
                 use tauri_nspanel::WebviewWindowExt;
 
                 if let Some(window) = app.get_webview_window("main") {
