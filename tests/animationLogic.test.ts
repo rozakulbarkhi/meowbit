@@ -180,6 +180,15 @@ test('each pose starts on its first frame and finite poses hold their last frame
   assert.equal(getAnimationFrameIndex(10_000, 'sleep', 1, 8), 0);
 });
 
+test('the seated pose stays still while walk and run keep cycling', () => {
+  const seatedFrames = [0, 200, 400, 600, 1000].map((elapsed) =>
+    getAnimationFrameIndex(elapsed, 'sit', 1, animations.sit.frames));
+  assert.deepEqual(seatedFrames, Array(5).fill(animations.sit.frames - 1));
+
+  assert.notEqual(getAnimationFrameIndex(0, 'walk', 1, animations.walk.frames), getAnimationFrameIndex(200, 'walk', 1, animations.walk.frames));
+  assert.notEqual(getAnimationFrameIndex(0, 'run', 1, animations.run.frames), getAnimationFrameIndex(200, 'run', 1, animations.run.frames));
+});
+
 test('pose drawing clears the canvas and uses one stable centered frame box', () => {
   const calls: unknown[][] = [];
   const context = {
